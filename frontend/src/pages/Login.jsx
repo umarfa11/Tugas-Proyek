@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { 
   User, Lock, LogIn, ChefHat, Soup, Smartphone, Store, 
-  ArrowRight, Sparkles, CheckCircle2, ShieldCheck, QrCode
+  ArrowRight, Sparkles, CheckCircle2, ShieldCheck, QrCode, Eye, EyeOff
 } from 'lucide-react';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
@@ -17,24 +17,36 @@ const Login = () => {
   
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   
   const login = useAuthStore((state) => state.login);
   const navigate = useNavigate();
 
+  // Tampilkan pesan jika kasir dikeluarkan otomatis karena akses ditutup Admin
+  useEffect(() => {
+    const logoutReason = sessionStorage.getItem('auth_logout_reason');
+    if (logoutReason) {
+      setActiveTab('kasir');
+      setError(logoutReason);
+      sessionStorage.removeItem('auth_logout_reason');
+    }
+  }, []);
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
 
-    if (!username || !password) {
+    const cleanUsername = username.trim().replace(/^@+/, '');
+    if (!cleanUsername || !password) {
       setError('Mohon isi username dan password');
       return;
     }
 
     setIsLoading(true);
     try {
-      const response = await api.post('/auth/login', { username, password });
+      const response = await api.post('/auth/login', { username: cleanUsername, password });
       
       const { token, user } = response.data;
       
@@ -253,18 +265,33 @@ const Login = () => {
                   placeholder="Contoh: admin atau kasir1"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  autoComplete="username"
                   className="bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 focus:bg-white text-slate-900 dark:text-slate-100"
                 />
 
-                <Input
-                  icon={Lock}
-                  label="Password Akun"
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 focus:bg-white text-slate-900 dark:text-slate-100"
-                />
+                <div className="relative">
+                  <Input
+                    icon={Lock}
+                    label="Password Akun"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="current-password"
+                    className="bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 focus:bg-white text-slate-900 dark:text-slate-100"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-3 top-[38px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                    aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
 
                 <div className="pt-1">
                   <Button 

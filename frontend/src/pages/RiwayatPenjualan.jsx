@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   History, Search, Calendar, Filter, ChevronDown, ChevronUp,
-  User, Clock, Banknote, QrCode, Soup, Printer, Eye, EyeOff, CheckCircle2, Download
+  User, Clock, Banknote, QrCode, Soup, Printer, Eye, EyeOff, CheckCircle2, Download, FileText
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import Input from '../components/ui/Input';
@@ -9,6 +9,7 @@ import Button from '../components/ui/Button';
 import Modal from '../components/ui/Modal';
 import RekapStruk from '../components/RekapStruk';
 import api from '../services/api';
+import { exportRiwayatToPDF } from '../utils/pdfExporter';
 
 const formatDateForDisplay = (dateString) => {
   if (!dateString) return '';
@@ -120,48 +121,121 @@ const RiwayatPenjualan = () => {
   // Summary stats
   const totalPendapatan = filteredRiwayat.reduce((sum, item) => sum + Number(item.totalHarga), 0);
   const totalTransaksi = filteredRiwayat.length;
-  const totalTunai = filteredRiwayat.filter(i => i.pembayaran?.metodeBayar === 'tunai').length;
-  const totalQris = filteredRiwayat.filter(i => i.pembayaran?.metodeBayar === 'qris').length;
+  const tunaiList = filteredRiwayat.filter(i => i.pembayaran?.metodeBayar === 'tunai');
+  const qrisList = filteredRiwayat.filter(i => i.pembayaran?.metodeBayar === 'qris');
+  const totalTunai = tunaiList.length;
+  const totalQris = qrisList.length;
+  const nominalTunai = tunaiList.reduce((sum, item) => sum + Number(item.totalHarga), 0);
+  const nominalQris = qrisList.reduce((sum, item) => sum + Number(item.totalHarga), 0);
 
-  // Export to Excel
+  const filterPeriodeLabel =
+    startDate && endDate
+      ? startDate === endDate
+        ? formatDateForDisplay(startDate)
+        : `${formatDateForDisplay(startDate)} s/d ${formatDateForDisplay(endDate)}`
+      : startDate
+      ? `${formatDateForDisplay(startDate)} s/d Sekarang`
+      : endDate
+      ? `s/d ${formatDateForDisplay(endDate)}`
+      : 'Semua Waktu';
+
+  const filterMetodeLabel = filterMetode ? filterMetode.toUpperCase() : 'Semua';
+
+  // Export to Excel (dilengkapi ringkasan total jumlah transaksi & pendapatan)
   const exportToExcel = () => {
-    // Siapkan data rapi untuk excel
-    const excelData = filteredRiwayat.map((item, index) => ({
-      'No': index + 1,
-      'No. Antrian': item.nomorAntrian,
-      'Nama Pembeli': item.namaPembeli,
-      'Kasir': item.user?.nama || '-',
-      'Tanggal Transaksi': formatDate(item.completedAt),
-      'Metode Bayar': item.pembayaran?.metodeBayar?.toUpperCase() || '-',
-      'Total Belanja': item.totalHarga,
-      'Nominal Tunai': item.pembayaran?.metodeBayar === 'tunai' ? item.pembayaran?.nominalDiterima : '-',
-      'Kembalian': item.pembayaran?.kembalian || '-',
-      'Status': item.statusPesanan
-    }));
+    const headerRows = [
+      ['LAPORAN RIWAYAT PENJUALAN - KASIR BAKSOKU'],
+      ['Periode', filterPeriodeLabel],
+      ['Metode Pembayaran', filterMetodeLabel],
+      ['Tanggal Export', formatDate(new Date())],
+      [],
+      ['RINGKASAN PENJUALAN'],
+      ['Total Jumlah Transaksi', totalTransaksi],
+      ['Total Pendapatan (Rp)', totalPendapatan],
+      ['Transaksi Tunai', `${totalTunai} Transaksi`, nominalTunai],
+      ['Transaksi QRIS', `${totalQris} Transaksi`, nominalQris],
+      [],
+      [
+        'No',
+        'No. Antrian',
+        'Nama Pembeli',
+        'Kasir',
+        'Tanggal Transaksi',
+        'Metode Bayar',
+        'Total Belanja',
+        'Nominal Tunai',
+        'Kembalian',
+        'Status'
+      ]
+    ];
 
-    // Buat worksheet dan workbook
-    const ws = XLSX.utils.json_to_sheet(excelData);
+    const dataRows = filteredRiwayat.map((item, index) => [
+      index + 1,
+      item.nomorAntrian,
+      item.namaPembeli,
+      item.user?.nama || '-',
+      formatDate(item.completedAt),
+      item.pembayaran?.metodeBayar?.toUpperCase() || '-',
+      Number(item.totalHarga),
+      item.pembayaran?.metodeBayar === 'tunai' ? Number(item.pembayaran?.nominalDiterima || 0) : '-',
+      item.pembayaran?.metodeBayar === 'tunai' ? Number(item.pembayaran?.kembalian || 0) : '-',
+      item.statusPesanan
+    ]);
+
+    const totalRow = [
+      '',
+      '',
+      `TOTAL KESELURUHAN (${totalTransaksi} Transaksi)`,
+      '',
+      '',
+      '',
+      totalPendapatan,
+      '',
+      '',
+      ''
+    ];
+
+    const ws = XLSX.utils.aoa_to_sheet([...headerRows, ...dataRows, totalRow]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Riwayat Penjualan");
 
     // Atur lebar kolom agar rapi
     const wscols = [
-      {wch: 5},  // No
-      {wch: 12}, // Antrian
-      {wch: 25}, // Nama
-      {wch: 20}, // Kasir
-      {wch: 22}, // Tanggal
-      {wch: 15}, // Metode
-      {wch: 15}, // Total
-      {wch: 15}, // Nominal
-      {wch: 15}, // Kembalian
-      {wch: 12}, // Status
+      { wch: 24 }, // No / Label Ringkasan
+      { wch: 20 }, // Antrian / Nilai Ringkasan
+      { wch: 28 }, // Nama Pembeli
+      { wch: 20 }, // Kasir
+      { wch: 22 }, // Tanggal
+      { wch: 15 }, // Metode
+      { wch: 18 }, // Total
+      { wch: 18 }, // Nominal
+      { wch: 15 }, // Kembalian
+      { wch: 12 }, // Status
     ];
     ws['!cols'] = wscols;
 
     // Simpan file
     const fileName = `Laporan_Penjualan_${startDate || 'Semua'}_sd_${endDate || 'Semua'}.xlsx`;
     XLSX.writeFile(wb, fileName);
+  };
+
+  // Export to PDF
+  const exportToPDF = () => {
+    const fileName = `Laporan_Penjualan_${startDate || 'Semua'}_sd_${endDate || 'Semua'}.pdf`;
+    exportRiwayatToPDF({
+      data: filteredRiwayat,
+      stats: {
+        totalPendapatan,
+        totalTransaksi,
+        totalTunai,
+        totalQris,
+        nominalTunai,
+        nominalQris
+      },
+      filterInfo: filterPeriodeLabel,
+      metodeLabel: filterMetodeLabel,
+      fileName
+    });
   };
 
   return (
@@ -280,16 +354,28 @@ const RiwayatPenjualan = () => {
             </select>
           </div>
 
-          <Button 
-            variant="outline" 
-            size="md" 
-            icon={Download} 
-            onClick={exportToExcel}
-            disabled={filteredRiwayat.length === 0}
-            className="w-full sm:col-span-2 lg:col-span-5 text-green-600 border-green-200 hover:bg-green-50 hover:border-green-300 mt-1"
-          >
-            Export Excel
-          </Button>
+          <div className="sm:col-span-2 lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
+            <Button 
+              variant="outline" 
+              size="md" 
+              icon={Download} 
+              onClick={exportToExcel}
+              disabled={filteredRiwayat.length === 0}
+              className="w-full text-green-600 border-green-200 hover:bg-green-50 hover:border-green-300"
+            >
+              Export Excel
+            </Button>
+            <Button 
+              variant="outline" 
+              size="md" 
+              icon={FileText} 
+              onClick={exportToPDF}
+              disabled={filteredRiwayat.length === 0}
+              className="w-full text-rose-600 border-rose-200 hover:bg-rose-50 hover:border-rose-300"
+            >
+              Export PDF
+            </Button>
+          </div>
         </div>
       </div>
 

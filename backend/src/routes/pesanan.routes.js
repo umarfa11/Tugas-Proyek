@@ -5,6 +5,7 @@ const { verifyToken } = require('../middlewares/authMiddleware');
 
 // Public routes for online customers
 router.post('/online', pesananController.createPesananOnline);
+router.post('/upload-bukti', pesananController.uploadBuktiTransfer);
 router.get('/status/:id', pesananController.cekStatusPesanan);
 
 // Protected routes - Kasir & Super Admin

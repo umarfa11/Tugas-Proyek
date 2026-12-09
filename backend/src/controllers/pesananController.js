@@ -1,4 +1,5 @@
 const prisma = require('../config/db');
+const upload = require('../middlewares/uploadMiddleware');
 
 const createPesanan = async (req, res) => {
   try {
@@ -319,10 +320,35 @@ const cekStatusPesanan = async (req, res) => {
   }
 };
 
+const uploadBuktiTransfer = (req, res) => {
+  upload.uploadBukti.single('bukti')(req, res, (err) => {
+    if (err) {
+      console.error('Error uploading bukti transfer:', err);
+      return res.status(400).json({
+        uploaded: false,
+        message: err.message || 'Gagal mengunggah bukti transfer'
+      });
+    }
+
+    if (!req.file || !req.file.path) {
+      return res.status(400).json({
+        uploaded: false,
+        message: 'File gambar bukti transfer tidak ditemukan'
+      });
+    }
+
+    return res.status(200).json({
+      uploaded: true,
+      url: req.file.path
+    });
+  });
+};
+
 module.exports = {
   createPesanan,
   getAntrian,
   selesaikanPesanan,
   createPesananOnline,
-  cekStatusPesanan
+  cekStatusPesanan,
+  uploadBuktiTransfer
 };

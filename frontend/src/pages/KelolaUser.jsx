@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Plus, Trash2, AlertTriangle, ShieldCheck, User, Pencil } from 'lucide-react';
+import { Users, Plus, Trash2, AlertTriangle, ShieldCheck, User, Pencil, Lock, Unlock, Power } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Modal from '../components/ui/Modal';
@@ -17,6 +17,9 @@ const KelolaUser = () => {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [deletingUser, setDeletingUser] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [togglingUserId, setTogglingUserId] = useState(null);
+  const [isTogglingAll, setIsTogglingAll] = useState(false);
+  const [statusNotice, setStatusNotice] = useState(null);
 
   // Form states
   const [formData, setFormData] = useState({ nama: '', username: '', password: '', role: 'kasir' });
@@ -66,19 +69,28 @@ const KelolaUser = () => {
     e.preventDefault();
     setFormError('');
 
-    if (!formData.nama || !formData.username || (!editingUser && !formData.password)) {
-      setFormError('Field Nama dan Username wajib diisi');
+    const cleanNama = formData.nama.trim();
+    const cleanUsername = formData.username.trim().replace(/^@+/, '');
+    const cleanPassword = formData.password.trim();
+
+    if (!cleanNama || !cleanUsername || (!editingUser && !cleanPassword)) {
+      setFormError('Field Nama, Username, dan Password wajib diisi');
       return;
     }
 
     setIsSaving(true);
     try {
+      const payload = {
+        nama: cleanNama,
+        username: cleanUsername,
+        role: formData.role,
+        ...(cleanPassword ? { password: cleanPassword } : {})
+      };
+
       if (editingUser) {
-        const updateData = { ...formData };
-        if (!updateData.password) delete updateData.password;
-        await api.put(`/auth/users/${editingUser.id}`, updateData);
+        await api.put(`/auth/users/${editingUser.id}`, payload);
       } else {
-        await api.post('/auth/register', formData);
+        await api.post('/auth/register', payload);
       }
       setIsFormOpen(false);
       fetchUsers();
@@ -88,6 +100,60 @@ const KelolaUser = () => {
       setIsSaving(false);
     }
   };
+
+  const showNotice = (type, message) => {
+    setStatusNotice({ type, message });
+    setTimeout(() => setStatusNotice(null), 4000);
+  };
+
+  const handleToggleUserStatus = async (usr) => {
+    const nextActive = !usr.isActive;
+    if (!nextActive) {
+      const confirmed = window.confirm(
+        `Tutup akses kasir "${usr.nama}" (@${usr.username})? Jika kasir masih login / lupa logout, sesi akan langsung dikeluarkan otomatis.`
+      );
+      if (!confirmed) return;
+    }
+
+    setTogglingUserId(usr.id);
+    try {
+      const res = await api.patch(`/auth/users/${usr.id}/status`, { isActive: nextActive });
+      setUserList((prev) =>
+        prev.map((item) => (item.id === usr.id ? { ...item, isActive: res.data.user.isActive } : item))
+      );
+      showNotice(nextActive ? 'success' : 'warning', res.data.message);
+    } catch (err) {
+      showNotice('error', err.response?.data?.message || 'Gagal mengubah status akses kasir');
+    } finally {
+      setTogglingUserId(null);
+    }
+  };
+
+  const handleToggleAllKasir = async (nextActive) => {
+    if (!nextActive) {
+      const confirmed = window.confirm(
+        'Tutup akses SEMUA kasir sekarang? Seluruh kasir yang masih login (termasuk yang lupa logout) akan langsung dikeluarkan otomatis.'
+      );
+      if (!confirmed) return;
+    }
+
+    setIsTogglingAll(true);
+    try {
+      const res = await api.patch('/auth/kasir/status-all', { isActive: nextActive });
+      setUserList((prev) =>
+        prev.map((item) => (item.role === 'kasir' ? { ...item, isActive: nextActive } : item))
+      );
+      showNotice(nextActive ? 'success' : 'warning', res.data.message);
+    } catch (err) {
+      showNotice('error', err.response?.data?.message || 'Gagal mengubah status seluruh kasir');
+    } finally {
+      setIsTogglingAll(false);
+    }
+  };
+
+  const kasirUsers = userList.filter((u) => u.role === 'kasir');
+  const activeKasirCount = kasirUsers.filter((u) => u.isActive !== false).length;
+  const closedKasirCount = kasirUsers.length - activeKasirCount;
 
   const handleDelete = async () => {
     setIsSaving(true);
@@ -112,10 +178,10 @@ const KelolaUser = () => {
   return (
     <div>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="text-3xl font-extrabold text-dark tracking-tight">Kelola Akun</h1>
-          <p className="text-gray-400 text-sm mt-1">Buat atau hapus akun akses untuk Kasir & Admin</p>
+          <p className="text-gray-400 text-sm mt-1">Buat, kelola, atau buka/tutup akses login untuk Kasir & Admin</p>
         </div>
         <Button 
           icon={Plus} 
@@ -125,6 +191,68 @@ const KelolaUser = () => {
           Buat Akun Baru
         </Button>
       </div>
+
+      {/* Kontrol Global Buka/Tutup Akses Kasir (Jika Lupa Logout) */}
+      {!isLoading && kasirUsers.length > 0 && (
+        <div className="mb-6 bg-white rounded-2xl border border-gray-100 p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3.5">
+            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+              activeKasirCount > 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'
+            }`}>
+              <Power size={22} />
+            </div>
+            <div>
+              <h2 className="font-bold text-dark text-sm sm:text-base">
+                Kontrol Buka / Tutup Akses Kasir
+              </h2>
+              <p className="text-xs text-gray-500 mt-0.5">
+                <span className="font-bold text-emerald-600">{activeKasirCount} Buka</span>
+                {' · '}
+                <span className="font-bold text-rose-600">{closedKasirCount} Tutup</span>
+                {' — Tutup akses untuk mengeluarkan kasir yang lupa logout secara otomatis.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <Button
+              variant="outline"
+              size="sm"
+              icon={Unlock}
+              isLoading={isTogglingAll}
+              disabled={activeKasirCount === kasirUsers.length}
+              onClick={() => handleToggleAllKasir(true)}
+              className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:border-emerald-300"
+            >
+              Buka Semua Kasir
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              icon={Lock}
+              isLoading={isTogglingAll}
+              disabled={activeKasirCount === 0}
+              onClick={() => handleToggleAllKasir(false)}
+              className="bg-rose-600 hover:bg-rose-700 text-white"
+            >
+              Tutup Semua Kasir
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Status Notice */}
+      {statusNotice && (
+        <div className={`mb-6 p-3.5 rounded-xl border text-xs sm:text-sm font-semibold animate-fade-in ${
+          statusNotice.type === 'success'
+            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+            : statusNotice.type === 'warning'
+            ? 'bg-amber-50 border-amber-200 text-amber-800'
+            : 'bg-red-50 border-red-200 text-red-700'
+        }`}>
+          {statusNotice.message}
+        </div>
+      )}
 
       {/* List (Redesigned to Modern Grid) */}
       {isLoading ? (
@@ -143,26 +271,55 @@ const KelolaUser = () => {
               key={usr.id} 
               className="relative bg-gradient-to-br from-white to-gray-50/50 rounded-2xl border border-gray-100 p-5 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
             >
-              <div className="flex justify-between items-start">
+              <div className="flex justify-between items-start gap-2">
                 {/* User Avatar & Info */}
-                <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-inner ${
+                <div className="flex items-center gap-4 min-w-0">
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-inner shrink-0 ${
                     usr.role === 'super_admin' 
                       ? 'bg-gradient-to-br from-primary/20 to-primary/5 text-primary' 
-                      : 'bg-gradient-to-br from-secondary/20 to-secondary/5 text-secondary'
+                      : usr.isActive === false
+                        ? 'bg-gray-100 text-gray-400'
+                        : 'bg-gradient-to-br from-secondary/20 to-secondary/5 text-secondary'
                   }`}>
                     {usr.role === 'super_admin' ? <ShieldCheck size={24} /> : <User size={24} />}
                   </div>
-                  <div>
-                    <h3 className="font-extrabold text-dark flex items-center gap-2 text-base">
-                      {usr.nama}
+                  <div className="min-w-0">
+                    <h3 className="font-extrabold text-dark flex items-center gap-2 text-base truncate">
+                      <span className="truncate">{usr.nama}</span>
                       {currentUser?.id === usr.id && (
-                        <span className="text-[10px] px-2 py-0.5 bg-gray-100 text-gray-500 rounded-full font-semibold">Anda</span>
+                        <span className="text-[10px] px-2 py-0.5 bg-gray-100 text-gray-500 rounded-full font-semibold shrink-0">Anda</span>
                       )}
                     </h3>
-                    <p className="text-xs text-gray-400 mt-0.5">@{usr.username}</p>
+                    <p className="text-xs text-gray-400 mt-0.5 truncate">@{usr.username}</p>
                   </div>
                 </div>
+
+                {/* Toggle Buka/Tutup untuk akun Kasir */}
+                {usr.role === 'kasir' && (
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    <button
+                      type="button"
+                      disabled={togglingUserId === usr.id}
+                      onClick={() => handleToggleUserStatus(usr)}
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
+                        usr.isActive !== false ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-gray-300 hover:bg-gray-400'
+                      }`}
+                      title={usr.isActive !== false ? 'Tutup akses kasir ini (paksa logout)' : 'Buka akses kasir ini'}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                          usr.isActive !== false ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                    <span className={`text-[10px] font-bold ${
+                      usr.isActive !== false ? 'text-emerald-600' : 'text-rose-500'
+                    }`}>
+                      {usr.isActive !== false ? 'Buka' : 'Tutup'}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Bottom Card Area */}
@@ -224,9 +381,12 @@ const KelolaUser = () => {
           
           <Input
             label="Username"
-            placeholder="Username untuk login"
+            placeholder="Username untuk login (tanpa spasi)"
             value={formData.username}
             onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
           />
           
           <Input

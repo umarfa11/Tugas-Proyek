@@ -3,8 +3,11 @@ import Sidebar from './Sidebar';
 import ThemeToggle from './ThemeToggle';
 import { WifiOff, Wifi, Download, CheckCircle2, ChefHat } from 'lucide-react';
 import { usePWAStatus } from '../services/pwaService';
+import useAuthStore from '../store/authStore';
+import api from '../services/api';
 
 const AdminLayout = ({ children }) => {
+  const { user, isAuthenticated } = useAuthStore();
   const { isOnline, isInstallable, installPWA } = usePWAStatus();
   const [showOnlineToast, setShowOnlineToast] = useState(false);
   const [prevOnlineState, setPrevOnlineState] = useState(isOnline);
@@ -17,6 +20,33 @@ const AdminLayout = ({ children }) => {
     }
     setPrevOnlineState(isOnline);
   }, [isOnline]);
+
+  // Pantau status buka/tutup akses kasir secara berkala agar kasir yang lupa logout otomatis keluar
+  useEffect(() => {
+    if (!isAuthenticated || user?.role !== 'kasir') return;
+
+    const checkSessionStatus = () => {
+      if (!navigator.onLine) return;
+      api.get('/auth/me').catch(() => {
+        // Error 401 KASIR_CLOSED otomatis ditangani oleh interceptor api.js
+      });
+    };
+
+    checkSessionStatus();
+    const interval = setInterval(checkSessionStatus, 15000);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') checkSessionStatus();
+    };
+
+    window.addEventListener('focus', checkSessionStatus);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', checkSessionStatus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [isAuthenticated, user?.role]);
 
   return (
     <div className="min-h-screen bg-light">

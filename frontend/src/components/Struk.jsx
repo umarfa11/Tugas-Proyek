@@ -1,8 +1,18 @@
-import React from 'react';
-import { Printer, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { Printer, X, Bluetooth, CheckCircle2, AlertCircle, Unplug } from 'lucide-react';
 import Button from './ui/Button';
+import {
+  printStrukBluetooth,
+  printStrukRawBT,
+  disconnectPrinter,
+  getConnectedPrinterName,
+  isBluetoothSupported
+} from '../services/bluetoothPrinter';
 
 const Struk = ({ data, onClose }) => {
+  const [isPrintingBt, setIsPrintingBt] = useState(false);
+  const [btStatus, setBtStatus] = useState(null); // { type: 'success' | 'error', message: string }
+  const [connectedPrinter, setConnectedPrinter] = useState(() => getConnectedPrinterName());
   const formatRupiah = (num) =>
     new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(num);
 
@@ -148,6 +158,44 @@ const Struk = ({ data, onClose }) => {
     printWindow.document.close();
   };
 
+  const handlePrintBluetooth = async () => {
+    setBtStatus(null);
+    setIsPrintingBt(true);
+    try {
+      const { deviceName } = await printStrukBluetooth(data);
+      setConnectedPrinter(deviceName);
+      setBtStatus({
+        type: 'success',
+        message: `Struk berhasil dikirim ke printer Bluetooth (${deviceName})`
+      });
+    } catch (err) {
+      // Abaikan pesan error jika user hanya menutup dialog pilih perangkat
+      if (err?.name === 'NotFoundError') {
+        setBtStatus({
+          type: 'error',
+          message: 'Pemilihan printer Bluetooth dibatalkan.'
+        });
+      } else {
+        setBtStatus({
+          type: 'error',
+          message: err?.message || 'Gagal mencetak via Bluetooth. Pastikan printer aktif & berada dekat perangkat.'
+        });
+      }
+    } finally {
+      setIsPrintingBt(false);
+    }
+  };
+
+  const handleDisconnectBt = () => {
+    disconnectPrinter();
+    setConnectedPrinter(null);
+    setBtStatus(null);
+  };
+
+  const handlePrintRawBT = () => {
+    printStrukRawBT(data);
+  };
+
   return (
     <div>
       {/* UI Preview (Appears in the Modal before printing) */}
@@ -187,14 +235,84 @@ const Struk = ({ data, onClose }) => {
         </div>
       </div>
 
+      {/* Status Koneksi & Feedback Printer Bluetooth */}
+      {connectedPrinter && (
+        <div className="mb-3 px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-2 text-xs text-blue-700">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Bluetooth size={14} className="shrink-0" />
+            <span className="font-semibold truncate">Terhubung: {connectedPrinter}</span>
+          </div>
+          <button
+            type="button"
+            onClick={handleDisconnectBt}
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:text-red-600 shrink-0 cursor-pointer"
+            title="Putuskan koneksi printer"
+          >
+            <Unplug size={12} /> Putus
+          </button>
+        </div>
+      )}
+
+      {btStatus && (
+        <div className={`mb-3 p-3 rounded-xl border text-xs font-medium flex flex-col gap-1.5 ${
+          btStatus.type === 'success'
+            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+            : 'bg-red-50 border-red-200 text-red-600'
+        }`}>
+          <div className="flex items-start gap-2">
+            {btStatus.type === 'success' ? (
+              <CheckCircle2 size={15} className="shrink-0 mt-0.5" />
+            ) : (
+              <AlertCircle size={15} className="shrink-0 mt-0.5" />
+            )}
+            <span>{btStatus.message}</span>
+          </div>
+          {btStatus.type === 'error' && (
+            <button
+              type="button"
+              onClick={handlePrintRawBT}
+              className="self-start text-[11px] font-bold underline text-blue-700 hover:text-blue-900 cursor-pointer pl-6"
+            >
+              Alternatif Android: Cetak via Aplikasi RawBT →
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Action Buttons */}
-      <div className="flex gap-3">
-        <Button variant="outline" className="flex-1" onClick={onClose} icon={X}>
-          Tutup
+      <div className="space-y-2.5">
+        <Button
+          variant="secondary"
+          className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+          onClick={handlePrintBluetooth}
+          isLoading={isPrintingBt}
+          icon={Bluetooth}
+        >
+          {isPrintingBt
+            ? 'Mencetak Bluetooth...'
+            : connectedPrinter
+              ? `Print Bluetooth (${connectedPrinter})`
+              : 'Print via Bluetooth'}
         </Button>
-        <Button variant="primary" className="flex-1" onClick={handlePrint} icon={Printer}>
-          Cetak Struk
-        </Button>
+
+        {!isBluetoothSupported() && (
+          <button
+            type="button"
+            onClick={handlePrintRawBT}
+            className="w-full text-center text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer"
+          >
+            Browser tidak mendukung Web Bluetooth — Cetak via RawBT (Android)
+          </button>
+        )}
+
+        <div className="flex gap-3">
+          <Button variant="outline" className="flex-1" onClick={onClose} icon={X}>
+            Tutup
+          </Button>
+          <Button variant="primary" className="flex-1" onClick={handlePrint} icon={Printer}>
+            Cetak Biasa
+          </Button>
+        </div>
       </div>
     </div>
   );

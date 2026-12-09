@@ -182,8 +182,8 @@ const InputPesanan = () => {
   // Category Icons & Colors mapping
   const getCategoryMeta = (cat) => {
     switch (cat) {
-      case 'Makanan': return { icon: Utensils, image: '/logo-makanan.jpg', color: 'text-primary', bg: 'bg-primary/10', cardBg: 'bg-white', border: 'border-gray-100 hover:border-primary/30' };
-      case 'Minuman': return { icon: Coffee, image: '/logo-minuman.jpg', color: 'text-secondary', bg: 'bg-secondary/10', cardBg: 'bg-white', border: 'border-gray-100 hover:border-secondary/30' };
+      case 'Makanan': return { icon: Utensils, color: 'text-primary', bg: 'bg-primary/10', cardBg: 'bg-white', border: 'border-gray-100 hover:border-primary/30' };
+      case 'Minuman': return { icon: Coffee, color: 'text-secondary', bg: 'bg-secondary/10', cardBg: 'bg-white', border: 'border-gray-100 hover:border-secondary/30' };
       case 'Dessert': return { icon: CakeSlice, color: 'text-primary', bg: 'bg-primary/10', cardBg: 'bg-white', border: 'border-gray-100 hover:border-primary/30' };
       case 'Lainnya': return { icon: MoreHorizontal, color: 'text-secondary', bg: 'bg-secondary/10', cardBg: 'bg-white', border: 'border-gray-100 hover:border-secondary/30' };
       default: return { icon: Soup, color: 'text-dark', bg: 'bg-gray-100', cardBg: 'bg-white', border: 'border-gray-100 hover:border-gray-300' };
@@ -218,15 +218,7 @@ const InputPesanan = () => {
                       : 'bg-white text-gray-500 hover:bg-gray-50 border border-gray-100'
                   }`}
                 >
-                  {meta?.image ? (
-                    <img 
-                      src={meta.image} 
-                      alt={cat} 
-                      className={`w-5 h-5 rounded-full object-cover shadow-sm ${activeCategory === cat ? 'border border-white/20' : 'grayscale'}`} 
-                    />
-                  ) : (
-                    <Icon size={16} className={activeCategory === cat ? 'text-white' : meta.color} />
-                  )}
+                  <Icon size={16} className={activeCategory === cat ? 'text-white' : meta.color} />
                   {cat}
                 </button>
               )
@@ -250,8 +242,6 @@ const InputPesanan = () => {
               {filteredProduk.map(produk => {
                 const inCart = cart.find(c => c.produkId === produk.id);
                 const isOutOfStock = produk.stok <= 0;
-                const meta = getCategoryMeta(produk.kategori);
-                const Icon = meta.icon;
                 
                 return (
                   <button
@@ -275,19 +265,16 @@ const InputPesanan = () => {
                     <div className="relative w-full h-40 sm:h-48 bg-gray-50 overflow-hidden shrink-0">
                       {produk.gambar ? (
                         <img 
-                          src={`/uploads/${produk.gambar}`} 
-                          alt={produk.namaProduk}
-                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                        />
-                      ) : meta?.image ? (
-                        <img 
-                          src={meta.image} 
+                          src={produk.gambar.startsWith('http') ? produk.gambar : `/uploads/${produk.gambar}`} 
                           alt={produk.namaProduk}
                           className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                         />
                       ) : (
-                        <div className={`w-full h-full flex items-center justify-center ${meta.bg} transition-transform duration-700 group-hover:scale-110`}>
-                          <Icon size={48} className={`${meta.color} opacity-40`} />
+                        <div className="w-full h-full flex flex-col items-center justify-center text-gray-300 bg-gradient-to-tr from-rose-50/40 via-slate-50 to-orange-50/40 p-2 transition-transform duration-700 group-hover:scale-105">
+                          <div className="w-10 h-10 rounded-xl bg-white shadow-xs flex items-center justify-center text-primary/70 mb-1 border border-rose-100/50">
+                            <Soup size={22} />
+                          </div>
+                          <span className="text-[10px] font-bold text-gray-400">Kasir Baksoku</span>
                         </div>
                       )}
                       

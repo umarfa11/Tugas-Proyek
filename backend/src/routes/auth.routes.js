@@ -8,8 +8,13 @@ const { verifyToken, verifyRole } = require('../middlewares/authMiddleware');
 router.post('/register', authController.register); // Or this could be protected, but keeping public for now
 router.post('/login', authController.login);
 
+// Authenticated Session Check (dipakai untuk auto-logout kasir saat ditutup admin)
+router.get('/me', verifyToken, authController.getMe);
+
 // Protected Admin Routes
 router.get('/users', verifyToken, verifyRole(['super_admin']), authController.getUsers);
+router.patch('/kasir/status-all', verifyToken, verifyRole(['super_admin']), authController.toggleAllKasirStatus);
+router.patch('/users/:id/status', verifyToken, verifyRole(['super_admin']), authController.toggleUserStatus);
 router.delete('/users/:id', verifyToken, verifyRole(['super_admin']), authController.deleteUser);
 router.put('/users/:id', verifyToken, verifyRole(['super_admin']), authController.updateUser);
 

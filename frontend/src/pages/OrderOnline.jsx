@@ -1,15 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Search, ShoppingCart, Plus, Minus, Trash2, User, 
   Soup, ArrowRight, CheckCircle2,
   Utensils, Coffee, CakeSlice, MoreHorizontal, ChefHat,
-  Phone, Sparkles, Clock, AlertCircle
+  Phone, Sparkles, Clock, AlertCircle, MessageCircle,
+  Upload, Image as ImageIcon, Share2, X, Copy, Check
 } from 'lucide-react';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
 import Modal from '../components/ui/Modal';
 import ThemeToggle from '../components/ThemeToggle';
 import api from '../services/api';
+
+const ADMIN_WA_DISPLAY = '085232971811';
+const ADMIN_WA_NUMBER = '6285232971811';
 
 const OrderOnline = () => {
   // Products
@@ -35,10 +39,16 @@ const OrderOnline = () => {
   // Mobile Drawer
   const [isCartMobileOpen, setIsCartMobileOpen] = useState(false);
 
-  // Payment (QRIS Statis)
+  // Payment (QRIS Statis) & Bukti Transfer
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [paymentError, setPaymentError] = useState('');
+  const [buktiFile, setBuktiFile] = useState(null);
+  const [buktiPreview, setBuktiPreview] = useState(null);
+  const [buktiUrl, setBuktiUrl] = useState('');
+  const [isUploadingBukti, setIsUploadingBukti] = useState(false);
+  const [copiedAdminWa, setCopiedAdminWa] = useState(false);
+  const buktiInputRef = useRef(null);
 
   // Success Order Ticket
   const [successOrder, setSuccessOrder] = useState(null);
@@ -162,6 +172,68 @@ const OrderOnline = () => {
     setIsIdentityModalOpen(false);
   };
 
+  // Upload bukti transfer ke backend (Cloudinary) secara aman
+  const uploadBuktiFileToServer = async (file) => {
+    if (!file) return '';
+    setIsUploadingBukti(true);
+    try {
+      const formData = new FormData();
+      formData.append('bukti', file);
+      const res = await api.post('/pesanan/upload-bukti', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      if (res.data?.url) {
+        setBuktiUrl(res.data.url);
+        return res.data.url;
+      }
+      return '';
+    } catch (err) {
+      console.warn('Upload bukti transfer ke server gagal, lanjut pakai share lokal:', err?.message);
+      return '';
+    } finally {
+      setIsUploadingBukti(false);
+    }
+  };
+
+  const handleSelectBuktiFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setPaymentError('Ukuran gambar bukti transfer maksimal 5MB');
+      e.target.value = '';
+      return;
+    }
+
+    if (buktiPreview) URL.revokeObjectURL(buktiPreview);
+    const preview = URL.createObjectURL(file);
+    setBuktiFile(file);
+    setBuktiPreview(preview);
+    setBuktiUrl('');
+    setPaymentError('');
+    e.target.value = '';
+
+    // Jika dipilih di layar sukses setelah bayar, langsung unggah agar link siap dibagikan ke WA
+    if (isSuccessModalOpen && successOrder) {
+      const uploadedUrl = await uploadBuktiFileToServer(file);
+      if (uploadedUrl) {
+        setSuccessOrder((prev) => (prev ? { ...prev, buktiTransferUrl: uploadedUrl } : prev));
+      }
+    }
+  };
+
+  const handleClearBuktiFile = () => {
+    if (buktiPreview) URL.revokeObjectURL(buktiPreview);
+    setBuktiFile(null);
+    setBuktiPreview(null);
+    setBuktiUrl('');
+  };
+
+  const handleCloseSuccessModal = () => {
+    setIsSuccessModalOpen(false);
+    setSuccessOrder(null);
+    handleClearBuktiFile();
+  };
+
   // Checkout flow
   const handleProceedToPayment = () => {
     if (cart.length === 0) return;
@@ -185,6 +257,12 @@ const OrderOnline = () => {
     setPaymentError('');
 
     try {
+      // Jika pelanggan melampirkan screenshot bukti transfer, unggah dulu untuk disematkan di pesan WA
+      let uploadedBuktiUrl = buktiUrl;
+      if (buktiFile && !uploadedBuktiUrl) {
+        uploadedBuktiUrl = await uploadBuktiFileToServer(buktiFile);
+      }
+
       const payload = {
         namaPembeli: customerName,
         nomorHp: customerPhone,
@@ -193,7 +271,10 @@ const OrderOnline = () => {
 
       const res = await api.post('/pesanan/online', payload);
       
-      setSuccessOrder(res.data.pesanan);
+      setSuccessOrder({
+        ...res.data.pesanan,
+        buktiTransferUrl: uploadedBuktiUrl || ''
+      });
       setIsPaymentOpen(false);
       setIsSuccessModalOpen(true);
       
@@ -208,6 +289,80 @@ const OrderOnline = () => {
       setPaymentError(err.response?.data?.message || 'Gagal memproses pesanan online');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  // Susun teks pesan bukti transfer untuk WhatsApp Admin (085232971811)
+  const buildBuktiTransferMessage = (order) => {
+    const waktu = new Date(order.createdAt || order.enteredAt || Date.now()).toLocaleString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
+    const itemsText =
+      order.detailPesanan
+        ?.map((item) => `• ${item.produk?.namaProduk || 'Menu'} x${item.jumlah} (${formatRupiah(item.subtotal)})`)
+        .join('\n') || '-';
+
+    const buktiLink = order.buktiTransferUrl || buktiUrl;
+    const buktiSection = buktiLink
+      ? `*Link Screenshot Bukti Transfer:*\n${buktiLink}\n\n`
+      : `Berikut saya lampirkan foto/screenshot bukti transfer pembayarannya.\n\n`;
+
+    return (
+      `Halo Admin *KASIR BAKSOKU*! 👋\n\n` +
+      `Saya sudah selesai membayar *Order Online (QRIS)* berikut:\n\n` +
+      `*No. Antrean:* #${order.nomorAntrian}\n` +
+      `*Nama Pemesan:* ${order.namaPembeli}\n` +
+      `*No. WA Pemesan:* ${order.nomorHp || customerPhone || '-'}\n` +
+      `*Waktu Pesan:* ${waktu}\n\n` +
+      `*Rincian Pesanan:*\n${itemsText}\n\n` +
+      `*Total Bayar:* ${formatRupiah(order.totalHarga)} (QRIS)\n\n` +
+      buktiSection +
+      `Mohon dikonfirmasi ya Kak. Terima kasih! 🙏`
+    );
+  };
+
+  // Share bukti transfer langsung ke WhatsApp Admin (085232971811)
+  const handleShareBuktiTransferWA = (order) => {
+    if (!order) return;
+    const pesan = buildBuktiTransferMessage(order);
+    const waUrl = `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent(pesan)}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  // Share file gambar screenshot langsung lewat menu Share HP (Android/iOS Web Share API)
+  const canShareScreenshotFile =
+    Boolean(buktiFile) &&
+    typeof navigator !== 'undefined' &&
+    typeof navigator.canShare === 'function' &&
+    navigator.canShare({ files: [buktiFile] });
+
+  const handleNativeShareScreenshot = async (order) => {
+    if (!order || !buktiFile || !navigator.share) return;
+    try {
+      await navigator.share({
+        title: `Bukti Transfer Antrean #${order.nomorAntrian}`,
+        text: buildBuktiTransferMessage(order),
+        files: [buktiFile],
+      });
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        handleShareBuktiTransferWA(order);
+      }
+    }
+  };
+
+  const handleCopyAdminWa = async () => {
+    try {
+      await navigator.clipboard.writeText(ADMIN_WA_DISPLAY);
+      setCopiedAdminWa(true);
+      setTimeout(() => setCopiedAdminWa(false), 2000);
+    } catch {
+      // Abaikan jika browser membatasi clipboard
     }
   };
 
@@ -365,7 +520,7 @@ const OrderOnline = () => {
                       <div className="relative aspect-4/3 w-full bg-gray-50 overflow-hidden">
                         {produk.gambar ? (
                           <img 
-                            src={produk.gambar} 
+                            src={produk.gambar.startsWith('http') ? produk.gambar : `/uploads/${produk.gambar}`} 
                             alt={produk.namaProduk} 
                             className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
                           />
@@ -689,6 +844,15 @@ const OrderOnline = () => {
         </form>
       </Modal>
 
+          {/* Input File Hidden untuk Screenshot Bukti Transfer (aktif di modal QRIS & modal sukses) */}
+          <input
+            ref={buktiInputRef}
+            type="file"
+            accept="image/png, image/jpeg, image/webp, image/*"
+            onChange={handleSelectBuktiFile}
+            className="hidden"
+          />
+
       {/* ===== Payment Modal: QRIS ===== */}
       <Modal isOpen={isPaymentOpen} onClose={() => setIsPaymentOpen(false)} title="Pembayaran QRIS" size="md">
         <div className="space-y-4 text-center">
@@ -765,17 +929,68 @@ const OrderOnline = () => {
           <div className="bg-gray-50 p-3.5 rounded-2xl text-left border border-gray-100 text-xs space-y-1 text-gray-600">
             <p className="font-bold text-dark">Langkah Pembayaran:</p>
             <p>1. Scan QRIS di atas dengan aplikasi e-wallet / mobile banking.</p>
-            <p>2. Transfer tepat: <strong className="text-primary">{formatRupiah(totalHarga)}</strong>.</p>
-            <p>3. Klik tombol konfirmasi di bawah untuk mengirim pesanan ke dapur.</p>
+            <p>2. Transfer tepat: <strong className="text-primary">{formatRupiah(totalHarga)}</strong> dan screenshot bukti transfer.</p>
+            <p>3. Upload screenshot bukti transfer di bawah ini (opsional) lalu klik konfirmasi.</p>
+            <p>4. Setelah pesanan masuk, kirim bukti transfer via WhatsApp ke Admin (<strong>{ADMIN_WA_DISPLAY}</strong>).</p>
+          </div>
+
+          {/* Upload Screenshot Bukti Transfer */}
+          <div className="bg-gray-50 p-3.5 rounded-2xl border border-dashed border-gray-300 text-left">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold text-dark flex items-center gap-1.5">
+                <ImageIcon size={14} className="text-emerald-500" />
+                Screenshot Bukti Transfer
+              </span>
+              <span className="text-[10px] text-gray-400">JPG/PNG · Maks 5MB</span>
+            </div>
+
+            {buktiPreview ? (
+              <div className="flex items-center gap-3 bg-white p-2.5 rounded-xl border border-gray-200">
+                <img
+                  src={buktiPreview}
+                  alt="Preview Bukti Transfer"
+                  className="w-14 h-14 object-cover rounded-lg border border-gray-200 shrink-0"
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-bold text-dark truncate">{buktiFile?.name || 'Bukti Transfer'}</p>
+                  <p className="text-[11px] text-emerald-500 font-semibold mt-0.5">✓ Siap dibagikan ke WA Admin</p>
+                  <div className="flex items-center gap-2 mt-1.5">
+                    <button
+                      type="button"
+                      onClick={() => buktiInputRef.current?.click()}
+                      className="text-[11px] font-bold text-primary hover:underline cursor-pointer"
+                    >
+                      Ganti Gambar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleClearBuktiFile}
+                      className="text-[11px] font-semibold text-red-500 hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+                    >
+                      <X size={11} /> Hapus
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => buktiInputRef.current?.click()}
+                className="w-full py-3 px-3 rounded-xl bg-white border border-gray-200 hover:border-emerald-400 text-xs font-bold text-dark flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                <Upload size={15} className="text-emerald-500" />
+                <span>Pilih Screenshot Bukti Transfer</span>
+              </button>
+            )}
           </div>
 
           {/* Konfirmasi Bayar */}
           <button
-            disabled={isSubmitting}
+            disabled={isSubmitting || isUploadingBukti}
             onClick={handleSubmitOrder}
             className="w-full py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl font-black text-sm shadow-md shadow-emerald-600/20 hover:shadow-lg transition-all active:scale-95 disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
           >
-            {isSubmitting ? (
+            {isSubmitting || isUploadingBukti ? (
               <div className="w-5 h-5 border-3 border-white/30 border-t-white rounded-full animate-spin" />
             ) : (
               <>
@@ -788,7 +1003,7 @@ const OrderOnline = () => {
       </Modal>
 
       {/* ===== Success Order Ticket Modal ===== */}
-      <Modal isOpen={isSuccessModalOpen} onClose={() => setIsSuccessModalOpen(false)} title="Pesanan Berhasil Masuk!" size="md">
+      <Modal isOpen={isSuccessModalOpen} onClose={handleCloseSuccessModal} title="Pesanan Berhasil Masuk!" size="md">
         {successOrder && (
           <div className="text-center space-y-4">
             {/* Ticket Animation */}
@@ -806,8 +1021,91 @@ const OrderOnline = () => {
               </span>
             </div>
 
+            {/* Kirim Bukti Transfer ke WhatsApp Admin (Paling Utama Setelah Bayar) */}
+            <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-2xl p-3.5 text-xs text-left space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 font-bold text-emerald-800 dark:text-emerald-300">
+                  <MessageCircle size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>Kirim Bukti Screenshot ke WA Admin</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyAdminWa}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/80 dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 cursor-pointer"
+                  title="Salin nomor WhatsApp Admin"
+                >
+                  {copiedAdminWa ? <Check size={11} /> : <Copy size={11} />}
+                  <span>{copiedAdminWa ? 'Tersalin' : ADMIN_WA_DISPLAY}</span>
+                </button>
+              </div>
+
+              <p className="text-[11px] leading-relaxed text-emerald-800/90 dark:text-emerald-200/80">
+                Kirimkan screenshot bukti transfer QRIS Anda ke WhatsApp Admin (<strong>{ADMIN_WA_DISPLAY}</strong>) agar pembayaran segera diverifikasi.
+              </p>
+
+              {/* Preview atau Pilih Screenshot di Layar Sukses */}
+              {buktiPreview ? (
+                <div className="flex items-center gap-2.5 bg-white dark:bg-slate-900/70 p-2 rounded-xl border border-emerald-200/70 dark:border-emerald-800/60">
+                  <img
+                    src={buktiPreview}
+                    alt="Bukti Transfer"
+                    className="w-12 h-12 object-cover rounded-lg border border-gray-200 shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[11px] font-bold text-dark truncate">{buktiFile?.name || 'Screenshot Transfer'}</p>
+                    <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                      {isUploadingBukti
+                        ? 'Mengunggah screenshot...'
+                        : successOrder.buktiTransferUrl || buktiUrl
+                          ? '✓ Link bukti transfer otomatis ikut terkirim di WA'
+                          : '✓ Siap dibagikan ke WhatsApp Admin'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => buktiInputRef.current?.click()}
+                    className="text-[10px] font-bold text-primary hover:underline shrink-0 cursor-pointer"
+                  >
+                    Ganti
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => buktiInputRef.current?.click()}
+                  className="w-full py-2 px-3 rounded-xl bg-white dark:bg-slate-900/70 border border-dashed border-emerald-300 dark:border-emerald-700 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 flex items-center justify-center gap-1.5 hover:bg-emerald-50/50 transition-colors cursor-pointer"
+                >
+                  <Upload size={13} />
+                  <span>Lampirkan Screenshot Bukti Transfer (Opsional)</span>
+                </button>
+              )}
+
+              {/* Tombol Utama: Share ke WhatsApp Admin 085232971811 */}
+              <button
+                type="button"
+                disabled={isUploadingBukti}
+                onClick={() => handleShareBuktiTransferWA(successOrder)}
+                className="w-full py-3 px-4 bg-[#25D366] hover:bg-[#1ebe5d] disabled:opacity-60 text-white rounded-xl font-extrabold text-xs sm:text-sm shadow-sm hover:shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <MessageCircle size={18} />
+                <span>Share Bukti Transfer via WhatsApp</span>
+              </button>
+
+              {/* Tombol Tambahan Khusus HP (Web Share API File Langsung) */}
+              {canShareScreenshotFile && (
+                <button
+                  type="button"
+                  onClick={() => handleNativeShareScreenshot(successOrder)}
+                  className="w-full py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+                >
+                  <Share2 size={15} />
+                  <span>Bagikan File Gambar Screenshot Langsung</span>
+                </button>
+              )}
+            </div>
+
             {/* Notification reminder */}
-            <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3.5 text-xs text-emerald-800 text-left space-y-1">
+            <div className="bg-emerald-50/80 dark:bg-slate-800/80 border border-emerald-200 dark:border-slate-700 rounded-2xl p-3 text-xs text-emerald-800 dark:text-slate-200 text-left space-y-1">
               <div className="flex items-center gap-1.5 font-bold">
                 <Phone size={13} /> Notifikasi WhatsApp Aktif
               </div>
@@ -840,12 +1138,9 @@ const OrderOnline = () => {
             {/* Close / New Order */}
             <div className="pt-1">
               <Button 
-                variant="primary" 
+                variant="outline" 
                 className="w-full"
-                onClick={() => {
-                  setIsSuccessModalOpen(false);
-                  setSuccessOrder(null);
-                }}
+                onClick={handleCloseSuccessModal}
               >
                 Pesan Menu Lain
               </Button>

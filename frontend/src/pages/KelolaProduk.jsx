@@ -349,21 +349,9 @@ const KelolaProduk = () => {
                           alt={produk.namaProduk} 
                           className="w-12 h-12 object-cover rounded-lg border border-gray-100"
                         />
-                      ) : produk.kategori === 'Makanan' ? (
-                        <img 
-                          src="/logo-makanan.jpg"
-                          alt={produk.namaProduk} 
-                          className="w-12 h-12 object-cover rounded-lg border border-gray-100"
-                        />
-                      ) : produk.kategori === 'Minuman' ? (
-                        <img 
-                          src="/logo-minuman.jpg"
-                          alt={produk.namaProduk} 
-                          className="w-12 h-12 object-cover rounded-lg border border-gray-100"
-                        />
                       ) : (
-                        <div className="w-12 h-12 bg-gray-50 rounded-lg flex items-center justify-center border border-gray-100 text-gray-300">
-                          <ImageIcon size={20} />
+                        <div className="w-12 h-12 rounded-lg border border-rose-100/50 bg-gradient-to-tr from-rose-50/40 via-slate-50 to-orange-50/40 flex items-center justify-center text-primary/70">
+                          <Soup size={20} />
                         </div>
                       )}
                     </td>

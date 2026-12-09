@@ -2,35 +2,67 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const prisma = require('../config/db');
 
+const BCRYPT_REGEX = /^\$2[aby]\$\d{2}\$.{53}$/;
+
+const normalizeUsername = (value) => String(value || '').trim().replace(/^@+/, '').trim();
+
+const findUserByUsername = async (rawUsername) => {
+  const trimmed = String(rawUsername || '').trim();
+  const cleaned = normalizeUsername(rawUsername);
+
+  if (!cleaned) return null;
+
+  let user = await prisma.user.findUnique({ where: { username: trimmed } });
+  if (user) return user;
+
+  if (cleaned !== trimmed) {
+    user = await prisma.user.findUnique({ where: { username: cleaned } });
+    if (user) return user;
+  }
+
+  // Fallback jika data di database memiliki huruf kapital berbeda atau spasi tidak sengaja
+  const allUsers = await prisma.user.findMany({
+    select: { id: true, username: true }
+  });
+  const matched = allUsers.find(
+    (u) => normalizeUsername(u.username).toLowerCase() === cleaned.toLowerCase()
+  );
+
+  if (!matched) return null;
+  return prisma.user.findUnique({ where: { id: matched.id } });
+};
+
 const register = async (req, res) => {
   try {
     const { nama, username, password, role } = req.body;
+    const cleanNama = String(nama || '').trim();
+    const cleanUsername = normalizeUsername(username);
+    const cleanPassword = String(password || '').trim();
 
     // Basic validation
-    if (!nama || !username || !password || !role) {
-      return res.status(400).json({ message: 'All fields are required' });
+    if (!cleanNama || !cleanUsername || !cleanPassword || !role) {
+      return res.status(400).json({ message: 'Semua field wajib diisi' });
     }
 
-    // Check if user already exists
-    const existingUser = await prisma.user.findUnique({
-      where: { username }
-    });
+    // Check if user already exists (case-insensitive & trimmed)
+    const existingUser = await findUserByUsername(cleanUsername);
 
     if (existingUser) {
-      return res.status(400).json({ message: 'Username already exists' });
+      return res.status(400).json({ message: 'Username sudah digunakan' });
     }
 
     // Hash password
     const saltRounds = 10;
-    const hashedPassword = await bcrypt.hash(password, saltRounds);
+    const hashedPassword = await bcrypt.hash(cleanPassword, saltRounds);
 
     // Create user
     const newUser = await prisma.user.create({
       data: {
-        nama,
-        username,
+        nama: cleanNama,
+        username: cleanUsername,
         password: hashedPassword,
-        role
+        role,
+        isActive: true
       }
     });
 
@@ -40,7 +72,8 @@ const register = async (req, res) => {
         id: newUser.id,
         nama: newUser.nama,
         username: newUser.username,
-        role: newUser.role
+        role: newUser.role,
+        isActive: newUser.isActive
       }
     });
   } catch (error) {
@@ -52,25 +85,61 @@ const register = async (req, res) => {
 const login = async (req, res) => {
   try {
     const { username, password } = req.body;
+    const rawUsername = String(username || '').trim();
+    const rawPassword = String(password || '');
 
-    if (!username || !password) {
-      return res.status(400).json({ message: 'Username and password are required' });
+    if (!rawUsername || !rawPassword) {
+      return res.status(400).json({ message: 'Username dan password wajib diisi' });
     }
 
-    // Find user
-    const user = await prisma.user.findUnique({
-      where: { username }
-    });
+    // Find user (mendukung trim spasi, awalan @, dan perbedaan huruf besar/kecil)
+    const user = await findUserByUsername(rawUsername);
 
     if (!user) {
-      return res.status(401).json({ message: 'Invalid credentials' });
+      return res.status(401).json({ message: 'Username tidak ditemukan. Periksa kembali username Anda.' });
     }
 
-    // Compare passwords
-    const isPasswordValid = await bcrypt.compare(password, user.password);
+    // Verify password (mendukung bcrypt $2a$/$2b$/$2y$ maupun password plain-text yang diinput langsung ke database)
+    let isPasswordValid = false;
+    const storedPassword = String(user.password || '');
+
+    if (BCRYPT_REGEX.test(storedPassword)) {
+      const normalizedHash = storedPassword.startsWith('$2y$')
+        ? `$2a$${storedPassword.slice(4)}`
+        : storedPassword;
+      isPasswordValid = await bcrypt.compare(rawPassword, normalizedHash);
+      if (!isPasswordValid && rawPassword.trim() !== rawPassword) {
+        isPasswordValid = await bcrypt.compare(rawPassword.trim(), normalizedHash);
+      }
+    } else {
+      // Fallback jika akun dibuat manual di database tanpa hash bcrypt
+      isPasswordValid =
+        rawPassword === storedPassword ||
+        rawPassword.trim() === storedPassword.trim();
+
+      if (isPasswordValid) {
+        try {
+          const upgradedHash = await bcrypt.hash(rawPassword.trim(), 10);
+          await prisma.user.update({
+            where: { id: user.id },
+            data: { password: upgradedHash }
+          });
+        } catch (upgradeErr) {
+          console.warn('Gagal auto-upgrade hash password:', upgradeErr.message);
+        }
+      }
+    }
 
     if (!isPasswordValid) {
-      return res.status(401).json({ message: 'Invalid credentials' });
+      return res.status(401).json({ message: 'Password salah. Silakan periksa kembali password Anda.' });
+    }
+
+    // Cek apakah akses kasir sedang ditutup oleh Super Admin
+    if (user.role === 'kasir' && !user.isActive) {
+      return res.status(403).json({
+        message: 'Akses kasir sedang ditutup oleh Admin. Silakan hubungi Admin untuk membuka akses.',
+        code: 'KASIR_CLOSED'
+      });
     }
 
     // Generate JWT
@@ -87,13 +156,18 @@ const login = async (req, res) => {
         id: user.id,
         nama: user.nama,
         username: user.username,
-        role: user.role
+        role: user.role,
+        isActive: user.isActive
       }
     });
   } catch (error) {
     console.error('Error in login:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
+};
+
+const getMe = async (req, res) => {
+  res.status(200).json({ user: req.user });
 };
 
 const getUsers = async (req, res) => {
@@ -104,6 +178,7 @@ const getUsers = async (req, res) => {
         nama: true,
         username: true,
         role: true,
+        isActive: true,
         createdAt: true,
       },
       orderBy: { createdAt: 'desc' }
@@ -111,6 +186,79 @@ const getUsers = async (req, res) => {
     res.status(200).json(users);
   } catch (error) {
     console.error('Error fetching users:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+const toggleUserStatus = async (req, res) => {
+  try {
+    const userId = parseInt(req.params.id);
+
+    if (req.user && req.user.id === userId) {
+      return res.status(400).json({ message: 'Tidak dapat menutup akun Anda sendiri' });
+    }
+
+    const targetUser = await prisma.user.findUnique({
+      where: { id: userId }
+    });
+
+    if (!targetUser) {
+      return res.status(404).json({ message: 'User tidak ditemukan' });
+    }
+
+    if (targetUser.role === 'super_admin') {
+      return res.status(400).json({ message: 'Akun Super Admin tidak dapat ditutup' });
+    }
+
+    const nextActive =
+      typeof req.body?.isActive === 'boolean' ? req.body.isActive : !targetUser.isActive;
+
+    const updatedUser = await prisma.user.update({
+      where: { id: userId },
+      data: { isActive: nextActive },
+      select: {
+        id: true,
+        nama: true,
+        username: true,
+        role: true,
+        isActive: true,
+        createdAt: true
+      }
+    });
+
+    res.status(200).json({
+      message: nextActive
+        ? `Akses kasir ${updatedUser.nama} berhasil dibuka`
+        : `Akses kasir ${updatedUser.nama} berhasil ditutup`,
+      user: updatedUser
+    });
+  } catch (error) {
+    console.error('Error toggling user status:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+const toggleAllKasirStatus = async (req, res) => {
+  try {
+    if (typeof req.body?.isActive !== 'boolean') {
+      return res.status(400).json({ message: 'Status isActive (boolean) wajib diisi' });
+    }
+
+    const nextActive = req.body.isActive;
+    const result = await prisma.user.updateMany({
+      where: { role: 'kasir' },
+      data: { isActive: nextActive }
+    });
+
+    res.status(200).json({
+      message: nextActive
+        ? `Berhasil membuka akses ${result.count} akun kasir`
+        : `Berhasil menutup akses ${result.count} akun kasir. Kasir yang lupa logout akan dikeluarkan otomatis.`,
+      count: result.count,
+      isActive: nextActive
+    });
+  } catch (error) {
+    console.error('Error toggling all kasir status:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
@@ -156,6 +304,7 @@ const deleteUser = async (req, res) => {
     res.status(500).json({ message: 'Internal server error' });
   }
 };
+
 const updateUser = async (req, res) => {
   try {
     const { id } = req.params;
@@ -170,24 +319,28 @@ const updateUser = async (req, res) => {
       return res.status(404).json({ message: 'User not found' });
     }
 
+    const cleanNama = nama !== undefined ? String(nama).trim() : targetUser.nama;
+    const cleanUsername = username !== undefined ? normalizeUsername(username) : targetUser.username;
+
     const dataToUpdate = {
-      nama,
-      role
+      nama: cleanNama || targetUser.nama,
+      role: role || targetUser.role
     };
 
-    if (username && username !== targetUser.username) {
-      const existingUser = await prisma.user.findUnique({
-        where: { username }
-      });
-      if (existingUser) {
+    if (cleanUsername && cleanUsername.toLowerCase() !== normalizeUsername(targetUser.username).toLowerCase()) {
+      const existingUser = await findUserByUsername(cleanUsername);
+      if (existingUser && existingUser.id !== userId) {
         return res.status(400).json({ message: 'Username sudah digunakan' });
       }
-      dataToUpdate.username = username;
+      dataToUpdate.username = cleanUsername;
+    } else if (cleanUsername && cleanUsername !== targetUser.username) {
+      dataToUpdate.username = cleanUsername;
     }
 
-    if (password) {
+    const cleanPassword = password ? String(password).trim() : '';
+    if (cleanPassword) {
       const saltRounds = 10;
-      dataToUpdate.password = await bcrypt.hash(password, saltRounds);
+      dataToUpdate.password = await bcrypt.hash(cleanPassword, saltRounds);
     }
 
     const updatedUser = await prisma.user.update({
@@ -201,7 +354,8 @@ const updateUser = async (req, res) => {
         id: updatedUser.id,
         nama: updatedUser.nama,
         username: updatedUser.username,
-        role: updatedUser.role
+        role: updatedUser.role,
+        isActive: updatedUser.isActive
       }
     });
   } catch (error) {
@@ -213,7 +367,10 @@ const updateUser = async (req, res) => {
 module.exports = {
   register,
   login,
+  getMe,
   getUsers,
+  toggleUserStatus,
+  toggleAllKasirStatus,
   deleteUser,
   updateUser
 };
