@@ -237,72 +237,109 @@ const InputPesanan = () => {
               <Soup size={48} className="mb-3 text-gray-300" />
               <span className="font-medium text-lg">Menu tidak ditemukan</span>
             </div>
-          ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 pt-3">
-              {filteredProduk.map(produk => {
-                const inCart = cart.find(c => c.produkId === produk.id);
-                const isOutOfStock = produk.stok <= 0;
-                
-                return (
-                  <button
-                    key={produk.id}
-                    onClick={() => !isOutOfStock && addToCart(produk)}
-                    disabled={isOutOfStock}
-                    className={`relative flex flex-col text-left rounded-3xl border overflow-hidden transition-all duration-300 group
-                      ${isOutOfStock
-                        ? 'bg-gray-50 border-gray-100 opacity-60 cursor-not-allowed grayscale'
-                        : `bg-white border-gray-100 hover:border-primary/30 hover:shadow-xl hover:-translate-y-1 cursor-pointer`
-                      }
-                    `}
-                  >
-                    {inCart && (
-                      <div className="absolute top-3 right-3 w-8 h-8 bg-dark text-white text-sm font-black rounded-full flex items-center justify-center shadow-lg ring-2 ring-white animate-fade-in z-20">
-                        {inCart.jumlah}
+          ) : (() => {
+            const renderProductCard = (produk) => {
+              const inCart = cart.find(c => c.produkId === produk.id);
+              const isOutOfStock = produk.stok <= 0;
+
+              return (
+                <button
+                  key={produk.id}
+                  onClick={() => !isOutOfStock && addToCart(produk)}
+                  disabled={isOutOfStock}
+                  className={`relative flex flex-col text-left rounded-3xl border overflow-hidden transition-all duration-300 group
+                    ${isOutOfStock
+                      ? 'bg-gray-50 border-gray-100 opacity-60 cursor-not-allowed grayscale'
+                      : `bg-white border-gray-100 hover:border-primary/30 hover:shadow-xl hover:-translate-y-1 cursor-pointer`
+                    }
+                  `}
+                >
+                  {inCart && (
+                    <div className="absolute top-3 right-3 w-8 h-8 bg-dark text-white text-sm font-black rounded-full flex items-center justify-center shadow-lg ring-2 ring-white animate-fade-in z-20">
+                      {inCart.jumlah}
+                    </div>
+                  )}
+
+                  {/* Image Header */}
+                  <div className="relative w-full h-40 sm:h-48 bg-gray-50 overflow-hidden shrink-0">
+                    {produk.gambar ? (
+                      <img
+                        src={produk.gambar.startsWith('http') ? produk.gambar : `/uploads/${produk.gambar}`}
+                        alt={produk.namaProduk}
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center text-gray-300 bg-gradient-to-tr from-rose-50/40 via-slate-50 to-orange-50/40 dark:from-slate-800 dark:via-slate-800/80 dark:to-slate-900 p-2 transition-transform duration-700 group-hover:scale-105">
+                        <div className={`w-10 h-10 rounded-xl bg-white shadow-xs flex items-center justify-center mb-1 border ${
+                          produk.kategori === 'Minuman'
+                            ? 'text-secondary border-teal-100/60 dark:border-slate-700'
+                            : 'text-primary/70 border-rose-100/50 dark:border-slate-700'
+                        }`}>
+                          {produk.kategori === 'Minuman' ? <Coffee size={22} /> : <Soup size={22} />}
+                        </div>
+                        <span className="text-[10px] font-bold text-gray-400">Kasir Baksoku</span>
                       </div>
                     )}
-                    
-                    {/* Image Header */}
-                    <div className="relative w-full h-40 sm:h-48 bg-gray-50 overflow-hidden shrink-0">
-                      {produk.gambar ? (
-                        <img 
-                          src={produk.gambar.startsWith('http') ? produk.gambar : `/uploads/${produk.gambar}`} 
-                          alt={produk.namaProduk}
-                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center text-gray-300 bg-gradient-to-tr from-rose-50/40 via-slate-50 to-orange-50/40 dark:from-slate-800 dark:via-slate-800/80 dark:to-slate-900 p-2 transition-transform duration-700 group-hover:scale-105">
-                          <div className={`w-10 h-10 rounded-xl bg-white shadow-xs flex items-center justify-center mb-1 border ${
-                            produk.kategori === 'Minuman'
-                              ? 'text-secondary border-teal-100/60 dark:border-slate-700'
-                              : 'text-primary/70 border-rose-100/50 dark:border-slate-700'
+
+                    <div className="absolute top-3 left-3 z-10">
+                      <span className={`text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full shadow-sm backdrop-blur-md ${isOutOfStock ? 'bg-red-500/90 text-white' : 'bg-white/90 text-gray-700 dark:bg-slate-900/90 dark:text-slate-200'}`}>
+                        Sisa {produk.stok}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Content */}
+                  <div className="p-4 flex-1 flex flex-col w-full">
+                    <h3 className="font-bold text-dark text-base leading-tight mb-1 group-hover:text-primary transition-colors line-clamp-2">{produk.namaProduk}</h3>
+                    <p className="text-gray-500 font-medium text-xs mb-3">{produk.kategori || 'Makanan'}</p>
+
+                    <div className="flex items-center justify-between mt-auto pt-2">
+                      <p className="text-dark font-black text-lg">{formatRupiah(produk.harga)}</p>
+                    </div>
+                  </div>
+                </button>
+              );
+            };
+
+            if (activeCategory === 'Semua') {
+              const categoryOrder = ['Makanan', 'Minuman', 'Lainnya'];
+              return (
+                <div className="space-y-7 pt-3">
+                  {categoryOrder.map((cat) => {
+                    const items = filteredProduk.filter(p => (p.kategori || 'Makanan') === cat);
+                    if (items.length === 0) return null;
+                    const meta = getCategoryMeta(cat);
+                    const CatIcon = meta.icon;
+
+                    return (
+                      <section key={cat}>
+                        <div className="flex items-center gap-2.5 mb-3.5">
+                          <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${
+                            cat === 'Minuman' ? 'bg-secondary/15 text-secondary' : 'bg-primary/15 text-primary'
                           }`}>
-                            {produk.kategori === 'Minuman' ? <Coffee size={22} /> : <Soup size={22} />}
+                            <CatIcon size={17} />
                           </div>
-                          <span className="text-[10px] font-bold text-gray-400">Kasir Baksoku</span>
+                          <h2 className="text-base font-extrabold text-dark tracking-tight">{cat}</h2>
+                          <span className="text-xs font-bold text-gray-400 bg-gray-100 dark:bg-slate-800 px-2.5 py-0.5 rounded-full">
+                            {items.length}
+                          </span>
                         </div>
-                      )}
-                      
-                      <div className="absolute top-3 left-3 z-10">
-                        <span className={`text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full shadow-sm backdrop-blur-md ${isOutOfStock ? 'bg-red-500/90 text-white' : 'bg-white/90 text-gray-700 dark:bg-slate-900/90 dark:text-slate-200'}`}>
-                          Sisa {produk.stok}
-                        </span>
-                      </div>
-                    </div>
-                    
-                    {/* Content */}
-                    <div className="p-4 flex-1 flex flex-col w-full">
-                      <h3 className="font-bold text-dark text-base leading-tight mb-1 group-hover:text-primary transition-colors line-clamp-2">{produk.namaProduk}</h3>
-                      <p className="text-gray-500 font-medium text-xs mb-3">{produk.kategori || 'Makanan'}</p>
-                      
-                      <div className="flex items-center justify-between mt-auto pt-2">
-                        <p className="text-dark font-black text-lg">{formatRupiah(produk.harga)}</p>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+                        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+                          {items.map(renderProductCard)}
+                        </div>
+                      </section>
+                    );
+                  })}
+                </div>
+              );
+            }
+
+            return (
+              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 pt-3">
+                {filteredProduk.map(renderProductCard)}
+              </div>
+            );
+          })()}
         </div>
       </div>
 
