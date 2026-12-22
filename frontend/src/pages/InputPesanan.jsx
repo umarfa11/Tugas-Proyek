@@ -270,8 +270,8 @@ const InputPesanan = () => {
                           className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                         />
                       ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center text-gray-300 bg-gradient-to-tr from-rose-50/40 via-slate-50 to-orange-50/40 p-2 transition-transform duration-700 group-hover:scale-105">
-                          <div className="w-10 h-10 rounded-xl bg-white shadow-xs flex items-center justify-center text-primary/70 mb-1 border border-rose-100/50">
+                        <div className="w-full h-full flex flex-col items-center justify-center text-gray-300 bg-gradient-to-tr from-rose-50/40 via-slate-50 to-orange-50/40 dark:from-slate-800 dark:via-slate-800/80 dark:to-slate-900 p-2 transition-transform duration-700 group-hover:scale-105">
+                          <div className="w-10 h-10 rounded-xl bg-white shadow-xs flex items-center justify-center text-primary/70 mb-1 border border-rose-100/50 dark:border-slate-700">
                             <Soup size={22} />
                           </div>
                           <span className="text-[10px] font-bold text-gray-400">Kasir Baksoku</span>
@@ -279,7 +279,7 @@ const InputPesanan = () => {
                       )}
                       
                       <div className="absolute top-3 left-3 z-10">
-                        <span className={`text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full shadow-sm backdrop-blur-md ${isOutOfStock ? 'bg-red-500/90 text-white' : 'bg-white/90 text-gray-700'}`}>
+                        <span className={`text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full shadow-sm backdrop-blur-md ${isOutOfStock ? 'bg-red-500/90 text-white' : 'bg-white/90 text-gray-700 dark:bg-slate-900/90 dark:text-slate-200'}`}>
                           Sisa {produk.stok}
                         </span>
                       </div>
@@ -307,25 +307,26 @@ const InputPesanan = () => {
         </div>
       </div>
 
-      {/* Mobile Floating Cart Button (FAB) */}
-      <div className="lg:hidden fixed bottom-20 right-4 z-40">
-        <button 
-          onClick={() => setIsCartMobileOpen(true)}
-          className="relative w-14 h-14 bg-gradient-to-r from-primary to-rose-400 text-white rounded-full shadow-xl shadow-primary/30 flex items-center justify-center active:scale-95 transition-transform"
-        >
-          <ShoppingCart size={24} />
-          {cart.length > 0 && (
+      {/* Mobile Floating Cart Button (FAB) — muncul saat ada produk di keranjang */}
+      {cart.length > 0 && (
+        <div className="lg:hidden fixed bottom-20 right-4 z-40">
+          <button 
+            onClick={() => setIsCartMobileOpen(true)}
+            className="relative w-14 h-14 bg-gradient-to-r from-primary to-rose-400 text-white rounded-full shadow-xl shadow-primary/30 flex items-center justify-center active:scale-95 transition-transform"
+          >
+            <ShoppingCart size={24} />
             <span className="absolute -top-1 -right-1 bg-dark text-white text-[10px] font-bold w-6 h-6 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
               {cart.reduce((s, i) => s + i.jumlah, 0)}
             </span>
-          )}
-        </button>
-      </div>
+          </button>
+        </div>
+      )}
 
-      {/* ===== RIGHT: Digital Receipt Cart ===== */}
+      {/* ===== RIGHT: Digital Receipt Cart (muncul saat produk ditekan) ===== */}
+      {cart.length > 0 && (
       <div 
         id="cart-section" 
-        className={`fixed inset-y-0 right-0 z-50 w-full sm:w-[400px] bg-white shadow-2xl flex flex-col transition-transform duration-300 
+        className={`fixed inset-y-0 right-0 z-50 w-full sm:w-[400px] bg-white shadow-2xl flex flex-col transition-transform duration-300 animate-fade-in
           ${isCartMobileOpen ? 'translate-x-0' : 'translate-x-full'}
           lg:relative lg:translate-x-0 lg:w-96 lg:min-w-[384px] lg:bg-gradient-to-br lg:from-white lg:to-gray-50/80 dark:lg:from-[#111827] dark:lg:to-[#1e293b] lg:rounded-2xl lg:shadow-sm lg:border lg:border-gray-100 lg:z-auto
         `}
@@ -423,6 +424,7 @@ const InputPesanan = () => {
           </button>
         </div>
       </div>
+      )}
 
       {/* ===== Payment Modal ===== */}
       <Modal isOpen={isPaymentOpen} onClose={() => setIsPaymentOpen(false)} title="Selesaikan Pembayaran" size="md">
