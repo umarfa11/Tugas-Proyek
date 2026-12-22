@@ -191,7 +191,7 @@ const InputPesanan = () => {
   };
 
   return (
-    <div className="flex flex-col lg:flex-row h-[calc(100vh-6rem)] lg:gap-6 relative">
+    <div className="flex flex-col lg:flex-row lg:items-start min-h-[calc(100vh-6rem)] lg:gap-6 relative">
       {/* ===== LEFT: Product Grid ===== */}
       <div className="flex-1 flex flex-col min-w-0">
         <div className="mb-6">
@@ -326,29 +326,29 @@ const InputPesanan = () => {
       {cart.length > 0 && (
       <div 
         id="cart-section" 
-        className={`fixed inset-y-0 right-0 z-50 w-full sm:w-[400px] bg-white shadow-2xl flex flex-col transition-transform duration-300 animate-fade-in
+        className={`fixed inset-y-0 right-0 z-50 w-full sm:w-[360px] bg-white shadow-2xl flex flex-col overflow-hidden transition-transform duration-300 animate-fade-in
           ${isCartMobileOpen ? 'translate-x-0' : 'translate-x-full'}
-          lg:relative lg:translate-x-0 lg:w-96 lg:min-w-[384px] lg:bg-gradient-to-br lg:from-white lg:to-gray-50/80 dark:lg:from-[#111827] dark:lg:to-[#1e293b] lg:rounded-2xl lg:shadow-sm lg:border lg:border-gray-100 lg:z-auto
+          lg:sticky lg:top-6 lg:translate-x-0 lg:w-80 lg:min-w-[320px] lg:h-fit lg:max-h-[calc(100vh-3rem)] lg:bg-gradient-to-br lg:from-white lg:to-gray-50/80 dark:lg:from-[#111827] dark:lg:to-[#1e293b] lg:rounded-2xl lg:shadow-md lg:border lg:border-gray-100 lg:z-auto
         `}
       >
         {/* Mobile Close Button */}
         <button 
           onClick={() => setIsCartMobileOpen(false)} 
-          className="lg:hidden absolute top-4 right-4 p-2.5 bg-gray-100 text-gray-600 rounded-full hover:bg-gray-200 z-10"
+          className="lg:hidden absolute top-3.5 right-3.5 p-2 bg-gray-100 text-gray-600 rounded-full hover:bg-gray-200 z-10"
         >
-          <X size={20} />
+          <X size={18} />
         </button>
         {/* Cart Header */}
-        <div className="px-5 py-4 text-center border-b border-gray-100">
-          <div className="inline-flex items-center justify-center w-10 h-10 bg-primary/10 rounded-xl text-primary mb-2">
-            <Receipt size={20} />
+        <div className="px-4 py-3.5 text-center border-b border-gray-100">
+          <div className="inline-flex items-center justify-center w-9 h-9 bg-primary/10 rounded-xl text-primary mb-1.5">
+            <Receipt size={18} />
           </div>
-          <h2 className="font-bold text-lg text-dark">Pesanan Baru</h2>
-          <p className="text-xs text-gray-400 font-medium">{new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+          <h2 className="font-bold text-base text-dark">Pesanan Baru</h2>
+          <p className="text-[11px] text-gray-400 font-medium">{new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
         </div>
 
         {/* Buyer Name */}
-        <div className="px-5 py-3 border-b border-gray-50 bg-gray-50/30">
+        <div className="px-4 py-3 border-b border-gray-100 bg-gray-50/40 dark:bg-slate-800/40">
           <Input
             icon={User}
             placeholder="Nama pembeli..."
@@ -358,7 +358,7 @@ const InputPesanan = () => {
         </div>
 
         {/* Cart Items */}
-        <div className="flex-1 overflow-y-auto px-5 py-3 space-y-3">
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-2.5">
           {cart.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-gray-300">
               <ShoppingCart size={40} className="mb-2" />
@@ -401,18 +401,18 @@ const InputPesanan = () => {
         </div>
 
         {/* Cart Footer */}
-        <div className="border-t border-gray-100 p-5 bg-white mt-auto">
-          <div className="flex justify-between items-center mb-4">
+        <div className="border-t border-gray-100 p-4 bg-white">
+          <div className="flex justify-between items-center mb-3">
             <div>
-              <span className="text-gray-500 font-medium block">Total Bayar</span>
-              <span className="text-xs text-gray-400">{cart.reduce((s, i) => s + i.jumlah, 0)} Item</span>
+              <span className="text-gray-500 text-xs font-medium block">Total Bayar</span>
+              <span className="text-[11px] text-gray-400">{cart.reduce((s, i) => s + i.jumlah, 0)} Item</span>
             </div>
-            <span className="text-2xl font-bold text-primary">{formatRupiah(totalHarga)}</span>
+            <span className="text-xl font-bold text-primary">{formatRupiah(totalHarga)}</span>
           </div>
           <button
             disabled={cart.length === 0}
             onClick={handleOpenPayment}
-            className={`w-full py-3 rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-all duration-200
+            className={`w-full py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all duration-200
               ${cart.length === 0
                 ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
                 : 'bg-gradient-to-r from-primary to-rose-400 text-white shadow-md shadow-primary/20 hover:shadow-lg hover:-translate-y-0.5'
@@ -420,7 +420,7 @@ const InputPesanan = () => {
             `}
           >
             Lanjut Bayar
-            <ArrowRight size={20} />
+            <ArrowRight size={18} />
           </button>
         </div>
       </div>
