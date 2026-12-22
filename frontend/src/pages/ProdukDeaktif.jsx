@@ -109,7 +109,6 @@ const ProdukDeaktif = () => {
           <option value="Semua">Semua Kategori</option>
           <option value="Makanan">Makanan</option>
           <option value="Minuman">Minuman</option>
-          <option value="Dessert">Dessert</option>
           <option value="Lainnya">Lainnya</option>
         </select>
       </div>

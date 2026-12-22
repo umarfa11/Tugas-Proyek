@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Plus, Pencil, Trash2, Search, Soup, AlertTriangle, 
-  Image as ImageIcon, Upload, X, Camera, 
+import {
+  Plus, Pencil, Trash2, Search, Soup, AlertTriangle,
+  Image as ImageIcon, Upload, X, Camera,
   RefreshCw, Check, Smartphone
 } from 'lucide-react';
 import Button from '../components/ui/Button';
@@ -32,7 +32,7 @@ const KelolaProduk = () => {
   const galleryInputRef = useRef(null);
 
   // Form states
-  const [formData, setFormData] = useState({ namaProduk: '', harga: '', hargaModal: '', stok: '', kategori: 'Makanan', gambar: null });
+  const [formData, setFormData] = useState({ namaProduk: '', harga: '', stok: '', kategori: 'Makanan', gambar: null });
   const [previewUrl, setPreviewUrl] = useState(null);
   const [formError, setFormError] = useState('');
 
@@ -149,7 +149,7 @@ const KelolaProduk = () => {
   const handleAdd = () => {
     stopCamera();
     setEditingProduk(null);
-    setFormData({ namaProduk: '', harga: '', hargaModal: '', stok: '', kategori: 'Makanan', gambar: null });
+    setFormData({ namaProduk: '', harga: '', stok: '', kategori: 'Makanan', gambar: null });
     setPreviewUrl(null);
     setFormError('');
     setIsFormOpen(true);
@@ -163,7 +163,6 @@ const KelolaProduk = () => {
       namaProduk: produk.namaProduk,
       kategori: produk.kategori || 'Makanan',
       harga: String(produk.harga),
-      hargaModal: produk.hargaModal ? String(produk.hargaModal) : '',
       stok: String(produk.stok),
       gambar: null,
     });
@@ -196,7 +195,6 @@ const KelolaProduk = () => {
       data.append('namaProduk', formData.namaProduk);
       data.append('kategori', formData.kategori);
       data.append('harga', formData.harga);
-      if (formData.hargaModal) data.append('hargaModal', formData.hargaModal);
       data.append('stok', formData.stok);
       if (formData.gambar) {
         data.append('gambar', formData.gambar);
@@ -344,9 +342,9 @@ const KelolaProduk = () => {
                     <td className="px-6 py-4 text-gray-400 font-medium">{index + 1}</td>
                     <td className="px-6 py-4">
                       {produk.gambar ? (
-                        <img 
-                          src={produk.gambar.startsWith('http') ? produk.gambar : `/uploads/${produk.gambar}`} 
-                          alt={produk.namaProduk} 
+                        <img
+                          src={produk.gambar.startsWith('http') ? produk.gambar : `/uploads/${produk.gambar}`}
+                          alt={produk.namaProduk}
                           className="w-12 h-12 object-cover rounded-lg border border-gray-100"
                         />
                       ) : (
@@ -363,11 +361,10 @@ const KelolaProduk = () => {
                     </td>
                     <td className="px-6 py-4 text-gray-600">{formatRupiah(produk.harga)}</td>
                     <td className="px-6 py-4">
-                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
-                        produk.stok > 10 ? 'bg-green-100 text-green-700' :
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${produk.stok > 10 ? 'bg-green-100 text-green-700' :
                         produk.stok > 0 ? 'bg-yellow-100 text-yellow-700' :
-                        'bg-red-100 text-red-700'
-                      }`}>
+                          'bg-red-100 text-red-700'
+                        }`}>
                         {produk.stok}
                       </span>
                     </td>
@@ -419,7 +416,7 @@ const KelolaProduk = () => {
             value={formData.namaProduk}
             onChange={(e) => setFormData({ ...formData, namaProduk: e.target.value })}
           />
-          
+
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="text-sm font-semibold text-dark">Foto Produk (Opsional)</label>
@@ -448,10 +445,10 @@ const KelolaProduk = () => {
             {previewUrl ? (
               <div className="p-3 bg-gray-50 border border-gray-200 rounded-2xl flex items-center gap-3.5">
                 <div className="relative shrink-0">
-                  <img 
-                    src={previewUrl} 
-                    alt="Preview Produk" 
-                    className="w-20 h-20 object-cover rounded-xl border border-gray-200 shadow-2xs" 
+                  <img
+                    src={previewUrl}
+                    alt="Preview Produk"
+                    className="w-20 h-20 object-cover rounded-xl border border-gray-200 shadow-2xs"
                   />
                   <div className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-emerald-500 text-white rounded-full flex items-center justify-center shadow-xs">
                     <Check size={12} strokeWidth={3} />
@@ -546,7 +543,6 @@ const KelolaProduk = () => {
             >
               <option value="Makanan">Makanan</option>
               <option value="Minuman">Minuman</option>
-              <option value="Dessert">Dessert</option>
               <option value="Lainnya">Lainnya</option>
             </select>
           </div>
@@ -558,16 +554,6 @@ const KelolaProduk = () => {
             onChange={(e) => {
               const raw = e.target.value.replace(/\D/g, '');
               setFormData({ ...formData, harga: raw });
-            }}
-          />
-          <Input
-            label="Harga Modal / HPP (Rp)"
-            type="text"
-            placeholder="Contoh: 10.000 (Opsional)"
-            value={formData.hargaModal ? new Intl.NumberFormat('id-ID').format(formData.hargaModal) : ''}
-            onChange={(e) => {
-              const raw = e.target.value.replace(/\D/g, '');
-              setFormData({ ...formData, hargaModal: raw });
             }}
           />
           <Input
@@ -627,8 +613,8 @@ const KelolaProduk = () => {
               <AlertTriangle className="w-8 h-8 text-red-500 mx-auto" />
               <p className="text-sm font-semibold text-red-700">{cameraError}</p>
               <div className="flex gap-2 justify-center pt-2">
-                <Button 
-                  size="sm" 
+                <Button
+                  size="sm"
                   variant="primary"
                   onClick={() => {
                     stopCamera();
@@ -644,10 +630,10 @@ const KelolaProduk = () => {
             </div>
           ) : (
             <div className="relative rounded-2xl overflow-hidden bg-black aspect-video sm:aspect-4/3 flex items-center justify-center shadow-inner">
-              <video 
-                ref={videoRef} 
-                autoPlay 
-                playsInline 
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
                 muted
                 className="w-full h-full object-cover"
               />

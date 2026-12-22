@@ -269,7 +269,7 @@ const KelolaUser = () => {
           {userList.map((usr) => (
             <div 
               key={usr.id} 
-              className="relative bg-gradient-to-br from-white to-gray-50/50 rounded-2xl border border-gray-100 p-5 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
+              className="relative bg-gradient-to-br from-white to-gray-50/50 dark:from-[#111827] dark:to-[#1e293b] rounded-2xl border border-gray-100 p-5 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
             >
               <div className="flex justify-between items-start gap-2">
                 {/* User Avatar & Info */}
@@ -308,7 +308,8 @@ const KelolaUser = () => {
                     >
                       <span
                         aria-hidden="true"
-                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                        style={{ backgroundColor: '#ffffff' }}
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full shadow ring-0 transition duration-200 ease-in-out ${
                           usr.isActive !== false ? 'translate-x-5' : 'translate-x-0'
                         }`}
                       />
@@ -323,7 +324,7 @@ const KelolaUser = () => {
               </div>
 
               {/* Bottom Card Area */}
-              <div className="mt-6 pt-4 border-t border-gray-100/60 flex items-center justify-between">
+              <div className="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between">
                 <span className={`text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider ${
                   usr.role === 'super_admin' 
                     ? 'bg-primary/10 text-primary border border-primary/20' 

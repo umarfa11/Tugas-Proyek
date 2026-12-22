@@ -205,7 +205,7 @@ const InputPesanan = () => {
           </div>
           
                   <div className="flex gap-2 overflow-x-auto scrollbar-hide w-full sm:w-auto py-1">
-            {['Semua', 'Makanan', 'Minuman', 'Dessert', 'Lainnya'].map((cat) => {
+            {['Semua', 'Makanan', 'Minuman', 'Lainnya'].map((cat) => {
               const meta = getCategoryMeta(cat);
               const Icon = cat === 'Semua' ? Soup : meta.icon;
               return (
@@ -327,7 +327,7 @@ const InputPesanan = () => {
         id="cart-section" 
         className={`fixed inset-y-0 right-0 z-50 w-full sm:w-[400px] bg-white shadow-2xl flex flex-col transition-transform duration-300 
           ${isCartMobileOpen ? 'translate-x-0' : 'translate-x-full'}
-          lg:relative lg:translate-x-0 lg:w-96 lg:min-w-[384px] lg:bg-gradient-to-br lg:from-white lg:to-gray-50/80 lg:rounded-2xl lg:shadow-sm lg:border lg:border-gray-100 lg:z-auto
+          lg:relative lg:translate-x-0 lg:w-96 lg:min-w-[384px] lg:bg-gradient-to-br lg:from-white lg:to-gray-50/80 dark:lg:from-[#111827] dark:lg:to-[#1e293b] lg:rounded-2xl lg:shadow-sm lg:border lg:border-gray-100 lg:z-auto
         `}
       >
         {/* Mobile Close Button */}

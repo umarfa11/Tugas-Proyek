@@ -467,7 +467,7 @@ const OrderOnline = () => {
 
               {/* Categories Chips */}
               <div className="flex gap-2 overflow-x-auto scrollbar-hide py-1">
-                {['Semua', 'Makanan', 'Minuman', 'Dessert', 'Lainnya'].map((cat) => {
+                {['Semua', 'Makanan', 'Minuman', 'Lainnya'].map((cat) => {
                   const meta = getCategoryMeta(cat);
                   const Icon = cat === 'Semua' ? Soup : meta.icon;
                   const isActive = activeCategory === cat;

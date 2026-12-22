@@ -17,6 +17,76 @@ const formatDateForDisplay = (dateString) => {
   return `${day}/${month}/${year}`;
 };
 
+const DateInputWithPicker = ({ label, value, onChange }) => {
+  const [textValue, setTextValue] = useState(value ? formatDateForDisplay(value) : '');
+
+  useEffect(() => {
+    setTextValue(value ? formatDateForDisplay(value) : '');
+  }, [value]);
+
+  const handleTextChange = (e) => {
+    const raw = e.target.value;
+    if (!raw) {
+      setTextValue('');
+      onChange('');
+      return;
+    }
+
+    const digits = raw.replace(/\D/g, '').slice(0, 8);
+    let formatted = digits;
+    if (digits.length > 4) {
+      formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+    } else if (digits.length > 2) {
+      formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+    }
+    setTextValue(formatted);
+
+    if (digits.length === 8) {
+      const dd = Number(digits.slice(0, 2));
+      const mm = Number(digits.slice(2, 4));
+      const yyyy = Number(digits.slice(4, 8));
+      const parsed = new Date(yyyy, mm - 1, dd);
+      if (
+        yyyy >= 1900 && yyyy <= 2100 &&
+        parsed.getFullYear() === yyyy &&
+        parsed.getMonth() === mm - 1 &&
+        parsed.getDate() === dd
+      ) {
+        onChange(`${digits.slice(4, 8)}-${digits.slice(2, 4)}-${digits.slice(0, 2)}`);
+      }
+    }
+  };
+
+  return (
+    <div>
+      <label className="text-xs font-medium text-gray-500 mb-1 block">{label}</label>
+      <div className="relative">
+        <input
+          type="text"
+          inputMode="numeric"
+          placeholder="dd/mm/yyyy"
+          value={textValue}
+          onChange={handleTextChange}
+          className="w-full pl-3 pr-9 py-2 border border-gray-200 rounded-lg text-sm bg-white text-dark focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20"
+        />
+        <div
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-secondary cursor-pointer flex items-center justify-center"
+          title="Pilih dari kalender"
+        >
+          <Calendar size={16} />
+          <input
+            type="date"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+            aria-label={`Pilih ${label} dari kalender`}
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const RiwayatPenjualan = () => {
   const [riwayat, setRiwayat] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -306,7 +376,7 @@ const RiwayatPenjualan = () => {
             onClick={() => handlePresetDate(7)}
             className="text-xs py-1.5"
           >
-            1 Minggu
+            Minggu
           </Button>
           <Button 
             variant="outline" 
@@ -314,7 +384,15 @@ const RiwayatPenjualan = () => {
             onClick={() => handlePresetDate(30)}
             className="text-xs py-1.5"
           >
-            1 Bulan
+            Bulan
+          </Button>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => handlePresetDate(365)}
+            className="text-xs py-1.5"
+          >
+            Tahun
           </Button>
         </div>
 
@@ -322,28 +400,8 @@ const RiwayatPenjualan = () => {
           <div className="sm:col-span-2 lg:col-span-2">
             <Input icon={Search} placeholder="Cari nama pembeli / no. antrian..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
           </div>
-          <div>
-            <label className="text-xs font-medium text-gray-500 mb-1 block">Dari Tanggal</label>
-            <div className="relative">
-              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)}
-                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer z-10" />
-              <div className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white flex justify-between items-center text-dark focus-within:border-secondary focus-within:ring-2 focus-within:ring-secondary/20">
-                <span>{startDate ? formatDateForDisplay(startDate) : 'dd/mm/yyyy'}</span>
-                <Calendar size={16} className="text-gray-400" />
-              </div>
-            </div>
-          </div>
-          <div>
-            <label className="text-xs font-medium text-gray-500 mb-1 block">Sampai Tanggal</label>
-            <div className="relative">
-              <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)}
-                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer z-10" />
-              <div className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white flex justify-between items-center text-dark focus-within:border-secondary focus-within:ring-2 focus-within:ring-secondary/20">
-                <span>{endDate ? formatDateForDisplay(endDate) : 'dd/mm/yyyy'}</span>
-                <Calendar size={16} className="text-gray-400" />
-              </div>
-            </div>
-          </div>
+          <DateInputWithPicker label="Dari Tanggal" value={startDate} onChange={setStartDate} />
+          <DateInputWithPicker label="Sampai Tanggal" value={endDate} onChange={setEndDate} />
           <div>
             <label className="text-xs font-medium text-gray-500 mb-1 block">Metode Pembayaran</label>
             <select value={filterMetode} onChange={(e) => setFilterMetode(e.target.value)}

@@ -16,7 +16,9 @@ const Dashboard = () => {
     produk: 0,
     antrian: 0,
     transaksiHariIni: 0,
-    pendapatanHariIni: 0
+    pendapatanHariIni: 0,
+    pendapatanGrowth: null,
+    transaksiGrowth: null
   });
 
   const [chartData, setChartData] = useState([]);
@@ -39,18 +41,24 @@ const Dashboard = () => {
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        const currentYear = new Date().getFullYear();
+        const startQueryDate = new Date();
+        startQueryDate.setMonth(0, 1);
+        startQueryDate.setDate(startQueryDate.getDate() - 7);
+        const startDateStr = startQueryDate.toISOString().split('T')[0];
+
         const [resProduk, resAntrian, resRiwayat] = await Promise.all([
           api.get('/produk'),
           api.get('/pesanan/antrian'),
-          api.get(`/riwayat?startDate=${currentYear}-01-01`)
+          api.get(`/riwayat?startDate=${startDateStr}`)
         ]);
 
-        const riwayat = resRiwayat.data;
+        const riwayat = Array.isArray(resRiwayat.data) ? resRiwayat.data : [];
 
-        // --- Calculate Today's Stats ---
+        // --- Calculate Today's & Yesterday's Stats ---
         const today = new Date();
         today.setHours(0, 0, 0, 0);
+        const yesterday = new Date(today);
+        yesterday.setDate(today.getDate() - 1);
 
         const todayTransactions = riwayat.filter(item => {
           const itemDate = new Date(item.completedAt);
@@ -58,13 +66,28 @@ const Dashboard = () => {
           return itemDate.getTime() === today.getTime();
         });
 
+        const yesterdayTransactions = riwayat.filter(item => {
+          const itemDate = new Date(item.completedAt);
+          itemDate.setHours(0, 0, 0, 0);
+          return itemDate.getTime() === yesterday.getTime();
+        });
+
         const pendapatanHariIni = todayTransactions.reduce((sum, item) => sum + Number(item.totalHarga), 0);
+        const pendapatanKemarin = yesterdayTransactions.reduce((sum, item) => sum + Number(item.totalHarga), 0);
+
+        const calcGrowth = (nowVal, prevVal) => {
+          if (prevVal === 0 && nowVal === 0) return 0;
+          if (prevVal === 0 && nowVal > 0) return 100;
+          return Number((((nowVal - prevVal) / prevVal) * 100).toFixed(1));
+        };
 
         setStats({
           produk: resProduk.data.length,
           antrian: resAntrian.data.length,
           transaksiHariIni: todayTransactions.length,
-          pendapatanHariIni
+          pendapatanHariIni,
+          pendapatanGrowth: calcGrowth(pendapatanHariIni, pendapatanKemarin),
+          transaksiGrowth: calcGrowth(todayTransactions.length, yesterdayTransactions.length)
         });
 
         // --- Save raw data for filtering ---
@@ -85,8 +108,7 @@ const Dashboard = () => {
   }, []);
 
   useEffect(() => {
-    if (!rawRiwayat || rawRiwayat.length === 0) return;
-
+    const list = Array.isArray(rawRiwayat) ? rawRiwayat : [];
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -104,7 +126,7 @@ const Dashboard = () => {
         });
       }
 
-      rawRiwayat.forEach(item => {
+      list.forEach(item => {
         const itemDate = new Date(item.completedAt);
         itemDate.setHours(0, 0, 0, 0);
         const target = weeklyData.find(w => w.dateValue === itemDate.getTime());
@@ -128,7 +150,7 @@ const Dashboard = () => {
         });
       }
 
-      rawRiwayat.forEach(item => {
+      list.forEach(item => {
         const itemDate = new Date(item.completedAt);
         if (itemDate.getMonth() === currentMonth && itemDate.getFullYear() === currentYear) {
           monthlyData[itemDate.getDate() - 1].total += Number(item.totalHarga);
@@ -147,7 +169,7 @@ const Dashboard = () => {
         total: 0
       }));
 
-      rawRiwayat.forEach(item => {
+      list.forEach(item => {
         const itemDate = new Date(item.completedAt);
         if (itemDate.getFullYear() === currentYear) {
           yearlyData[itemDate.getMonth()].total += Number(item.totalHarga);
@@ -195,12 +217,18 @@ const Dashboard = () => {
               <div className="flex items-center gap-2 mb-3">
                 <h3 className="text-3xl font-bold text-dark tracking-tight">{formatRupiah(stats.pendapatanHariIni)}</h3>
               </div>
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-green-50 text-green-600 px-2 py-1 rounded-md">
-                <TrendingUp size={12} /> +12.5%
+              <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-md ${
+                (stats.pendapatanGrowth ?? 0) > 0
+                  ? 'bg-green-50 text-green-600 dark:bg-green-500/15 dark:text-green-400'
+                  : (stats.pendapatanGrowth ?? 0) < 0
+                    ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400'
+                    : 'bg-gray-100 text-gray-500 dark:bg-slate-800 dark:text-slate-400'
+              }`}>
+                <TrendingUp size={12} /> {(stats.pendapatanGrowth ?? 0) > 0 ? `+${stats.pendapatanGrowth}%` : `${stats.pendapatanGrowth ?? 0}%`}
               </span>
             </div>
-            <div className="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center shrink-0">
-              <DollarSign size={22} className="text-green-500" />
+            <div className="w-12 h-12 rounded-full bg-green-50 dark:bg-green-500/15 flex items-center justify-center shrink-0">
+              <DollarSign size={22} className="text-green-500 dark:text-green-400" />
             </div>
           </div>
         </div>
@@ -216,12 +244,18 @@ const Dashboard = () => {
               <div className="flex items-center gap-2 mb-3">
                 <h3 className="text-3xl font-bold text-dark tracking-tight">{stats.transaksiHariIni}</h3>
               </div>
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-blue-50 text-blue-600 px-2 py-1 rounded-md">
-                <TrendingUp size={12} /> +8.2%
+              <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-md ${
+                (stats.transaksiGrowth ?? 0) > 0
+                  ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
+                  : (stats.transaksiGrowth ?? 0) < 0
+                    ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400'
+                    : 'bg-gray-100 text-gray-500 dark:bg-slate-800 dark:text-slate-400'
+              }`}>
+                <TrendingUp size={12} /> {(stats.transaksiGrowth ?? 0) > 0 ? `+${stats.transaksiGrowth}%` : `${stats.transaksiGrowth ?? 0}%`}
               </span>
             </div>
-            <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
-              <ShoppingCart size={22} className="text-blue-500" />
+            <div className="w-12 h-12 rounded-full bg-blue-50 dark:bg-blue-500/15 flex items-center justify-center shrink-0">
+              <ShoppingCart size={22} className="text-blue-500 dark:text-blue-400" />
             </div>
           </div>
         </div>
@@ -237,12 +271,12 @@ const Dashboard = () => {
               <div className="flex items-center gap-2 mb-3">
                 <h3 className="text-3xl font-bold text-dark tracking-tight">{stats.antrian}</h3>
               </div>
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-yellow-50 text-yellow-600 px-2 py-1 rounded-md">
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-yellow-50 text-yellow-600 dark:bg-yellow-500/15 dark:text-yellow-400 px-2 py-1 rounded-md">
                 <Activity size={12} /> Live
               </span>
             </div>
-            <div className="w-12 h-12 rounded-full bg-yellow-50 flex items-center justify-center shrink-0">
-              <ListOrdered size={22} className="text-yellow-500" />
+            <div className="w-12 h-12 rounded-full bg-yellow-50 dark:bg-yellow-500/15 flex items-center justify-center shrink-0">
+              <ListOrdered size={22} className="text-yellow-500 dark:text-yellow-400" />
             </div>
           </div>
         </div>
@@ -258,12 +292,12 @@ const Dashboard = () => {
               <div className="flex items-center gap-2 mb-3">
                 <h3 className="text-3xl font-bold text-dark tracking-tight">{stats.produk}</h3>
               </div>
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-purple-50 text-purple-600 px-2 py-1 rounded-md">
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-purple-50 text-purple-600 dark:bg-purple-500/15 dark:text-purple-400 px-2 py-1 rounded-md">
                 <Soup size={12} /> Active
               </span>
             </div>
-            <div className="w-12 h-12 rounded-full bg-purple-50 flex items-center justify-center shrink-0">
-              <Soup size={22} className="text-purple-500" />
+            <div className="w-12 h-12 rounded-full bg-purple-50 dark:bg-purple-500/15 flex items-center justify-center shrink-0">
+              <Soup size={22} className="text-purple-500 dark:text-purple-400" />
             </div>
           </div>
         </div>
@@ -297,7 +331,7 @@ const Dashboard = () => {
           <div className="h-[300px] w-full mt-4">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f8fafc" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.2)" />
                 <XAxis
                   dataKey="name"
                   axisLine={false}
@@ -308,9 +342,22 @@ const Dashboard = () => {
                 <YAxis
                   axisLine={false}
                   tickLine={false}
+                  domain={chartData.some(d => d.total > 0) ? [0, 'auto'] : [0, 100000]}
+                  ticks={chartData.some(d => d.total > 0) ? undefined : [0, 25000, 50000, 75000, 100000]}
                   tick={{ fontSize: 12, fill: '#94a3b8' }}
-                  tickFormatter={(value) => `Rp${value / 1000}k`}
-                  width={60}
+                  tickFormatter={(value) => {
+                    if (value === 0) return 'Rp0';
+                    if (value >= 1000000) {
+                      const jt = value / 1000000;
+                      return `Rp${Number.isInteger(jt) ? jt : jt.toFixed(1)}jt`;
+                    }
+                    if (value >= 1000) {
+                      const rb = value / 1000;
+                      return `Rp${Number.isInteger(rb) ? rb : rb.toFixed(1)}rb`;
+                    }
+                    return `Rp${value}`;
+                  }}
+                  width={68}
                 />
                 <Tooltip
                   cursor={{ fill: 'transparent' }}
@@ -329,7 +376,7 @@ const Dashboard = () => {
                   fill="#FF6B6B"
                   radius={[6, 6, 6, 6]} 
                   barSize={32}
-                  background={{ fill: '#f1f5f9', radius: [6, 6, 6, 6] }}
+                  background={{ fill: 'rgba(148, 163, 184, 0.12)', radius: [6, 6, 6, 6] }}
                 />
               </BarChart>
             </ResponsiveContainer>
