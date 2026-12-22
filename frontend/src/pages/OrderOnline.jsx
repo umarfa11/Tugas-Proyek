@@ -535,123 +535,127 @@ const OrderOnline = () => {
                 <p className="font-bold text-sm text-gray-600">Menu tidak ditemukan</p>
                 <p className="text-xs text-gray-400">Coba cari dengan kata kunci lain</p>
               </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3 gap-3 sm:gap-4">
-                {filteredProduk.map((produk) => {
-                  const isOutOfStock = Number(produk.stok) <= 0;
-                  const itemInCart = cart.find(c => c.produkId === produk.id);
+            ) : (() => {
+              const renderOnlineCard = (produk) => {
+                const isOutOfStock = Number(produk.stok) <= 0;
+                const itemInCart = cart.find(c => c.produkId === produk.id);
 
-                  return (
-                    <div 
-                      key={produk.id}
-                      className={`bg-white rounded-2xl border transition-all duration-200 overflow-hidden flex flex-col ${
-                        isOutOfStock 
-                          ? 'opacity-60 border-gray-100' 
-                          : 'border-gray-100 hover:border-primary/30 hover:shadow-sm'
-                      }`}
-                    >
-                      {/* Product Image */}
-                      <div className="relative aspect-4/3 w-full bg-gray-50 overflow-hidden">
-                        {produk.gambar ? (
-                          <img 
-                            src={produk.gambar.startsWith('http') ? produk.gambar : `/uploads/${produk.gambar}`} 
-                            alt={produk.namaProduk} 
-                            className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex flex-col items-center justify-center text-gray-300 bg-gradient-to-tr from-rose-50/40 via-slate-50 to-orange-50/40 dark:from-slate-800 dark:via-slate-800/80 dark:to-slate-900 p-2">
-                            <div className={`w-10 h-10 rounded-xl bg-white shadow-xs flex items-center justify-center mb-1 border ${
-                              produk.kategori === 'Minuman'
-                                ? 'text-secondary border-teal-100/60 dark:border-slate-700'
-                                : 'text-primary/70 border-rose-100/50 dark:border-slate-700'
-                            }`}>
-                              {produk.kategori === 'Minuman' ? <Coffee size={22} /> : <Soup size={22} />}
-                            </div>
-                            <span className="text-[10px] font-bold text-gray-400">Kasir Baksoku</span>
-                          </div>
-                        )}
-
-                        {/* Stock Badge */}
-                        <div className="absolute top-2 right-2">
-                          {isOutOfStock ? (
-                            <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-gray-900/80 backdrop-blur-xs text-white">
-                              Habis
-                            </span>
-                          ) : (
-                            <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold backdrop-blur-xs ${
-                              produk.stok <= 5 
-                                ? 'bg-amber-500/90 text-white' 
-                                : 'bg-emerald-500/90 text-white'
-                            }`}>
-                              Sisa {produk.stok}
-                            </span>
-                          )}
-                        </div>
+                return (
+                  <button
+                    type="button"
+                    key={produk.id}
+                    onClick={() => !isOutOfStock && addToCart(produk)}
+                    disabled={isOutOfStock}
+                    className={`relative text-left bg-white rounded-2xl border transition-all duration-200 overflow-hidden flex flex-col group ${
+                      isOutOfStock
+                        ? 'opacity-60 border-gray-100 cursor-not-allowed grayscale'
+                        : 'border-gray-100 hover:border-primary/30 hover:shadow-md hover:-translate-y-0.5 cursor-pointer active:scale-[0.99]'
+                    }`}
+                  >
+                    {/* Quantity Badge when in Cart */}
+                    {itemInCart && (
+                      <div className="absolute top-2.5 right-2.5 w-7 h-7 bg-dark text-white text-xs font-black rounded-full flex items-center justify-center shadow-md ring-2 ring-white animate-fade-in z-20">
+                        {itemInCart.jumlah}
                       </div>
+                    )}
 
-                      {/* Content */}
-                      <div className="p-3 flex flex-col flex-1">
-                        <div className="mb-2">
-                          <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider block mb-0.5">
-                            {produk.kategori}
-                          </span>
-                          <h3 className="font-bold text-dark text-xs sm:text-sm leading-snug line-clamp-2">
-                            {produk.namaProduk}
-                          </h3>
-                        </div>
-
-                        {/* Price & Action Button (Mobile Optimized) */}
-                        <div className="mt-auto pt-2 flex flex-col gap-2 border-t border-gray-50">
-                          <div className="flex items-baseline justify-between">
-                            <span className="text-[10px] text-gray-400 font-semibold">Harga</span>
-                            <span className="font-extrabold text-primary text-xs sm:text-sm">
-                              {formatRupiah(produk.harga)}
-                            </span>
+                    {/* Product Image */}
+                    <div className="relative aspect-4/3 w-full bg-gray-50 overflow-hidden">
+                      {produk.gambar ? (
+                        <img
+                          src={produk.gambar.startsWith('http') ? produk.gambar : `/uploads/${produk.gambar}`}
+                          alt={produk.namaProduk}
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center text-gray-300 bg-gradient-to-tr from-rose-50/40 via-slate-50 to-orange-50/40 dark:from-slate-800 dark:via-slate-800/80 dark:to-slate-900 p-2">
+                          <div className={`w-10 h-10 rounded-xl bg-white shadow-xs flex items-center justify-center mb-1 border ${
+                            produk.kategori === 'Minuman'
+                              ? 'text-secondary border-teal-100/60 dark:border-slate-700'
+                              : 'text-primary/70 border-rose-100/50 dark:border-slate-700'
+                          }`}>
+                            {produk.kategori === 'Minuman' ? <Coffee size={22} /> : <Soup size={22} />}
                           </div>
-
-                          {/* Stepper or Add Button */}
-                          {itemInCart ? (
-                            <div className="flex items-center justify-between bg-gray-100/80 p-1 rounded-xl">
-                              <button 
-                                onClick={() => updateQty(produk.id, -1)}
-                                className="w-7 h-7 rounded-lg bg-white shadow-xs text-dark flex items-center justify-center hover:bg-gray-200 transition-colors cursor-pointer"
-                                aria-label="Kurang"
-                              >
-                                <Minus size={13} />
-                              </button>
-                              <span className="text-xs font-black text-dark">
-                                {itemInCart.jumlah}
-                              </span>
-                              <button 
-                                disabled={itemInCart.jumlah >= produk.stok}
-                                onClick={() => updateQty(produk.id, 1)}
-                                className="w-7 h-7 rounded-lg bg-primary text-white shadow-xs flex items-center justify-center hover:bg-primary/90 transition-colors disabled:opacity-40 cursor-pointer"
-                                aria-label="Tambah"
-                              >
-                                <Plus size={13} />
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              disabled={isOutOfStock}
-                              onClick={() => addToCart(produk)}
-                              className={`w-full py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                                isOutOfStock
-                                  ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                                  : 'bg-primary text-white hover:bg-primary/90 shadow-xs shadow-primary/20 active:scale-95'
-                              }`}
-                            >
-                              <Plus size={14} strokeWidth={2.5} />
-                              <span>Pesan</span>
-                            </button>
-                          )}
+                          <span className="text-[10px] font-bold text-gray-400">Kasir Baksoku</span>
                         </div>
+                      )}
+
+                      {/* Stock Badge */}
+                      <div className="absolute top-2.5 left-2.5 z-10">
+                        {isOutOfStock ? (
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-gray-900/80 backdrop-blur-xs text-white">
+                            Habis
+                          </span>
+                        ) : (
+                          <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold backdrop-blur-xs ${
+                            produk.stok <= 5
+                              ? 'bg-amber-500/90 text-white'
+                              : 'bg-emerald-500/90 text-white'
+                          }`}>
+                            Sisa {produk.stok}
+                          </span>
+                        )}
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            )}
+
+                    {/* Content */}
+                    <div className="p-3.5 flex flex-col flex-1 w-full">
+                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-0.5">
+                        {produk.kategori || 'Makanan'}
+                      </span>
+                      <h3 className="font-bold text-dark text-sm sm:text-base leading-snug line-clamp-2 group-hover:text-primary transition-colors mb-2">
+                        {produk.namaProduk}
+                      </h3>
+
+                      <div className="mt-auto pt-2 flex items-center justify-between">
+                        <span className="font-black text-dark text-sm sm:text-base">
+                          {formatRupiah(produk.harga)}
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              };
+
+              if (activeCategory === 'Semua') {
+                const categoryOrder = ['Makanan', 'Minuman', 'Lainnya'];
+                return (
+                  <div className="space-y-6">
+                    {categoryOrder.map((cat) => {
+                      const items = filteredProduk.filter(p => (p.kategori || 'Makanan') === cat);
+                      if (items.length === 0) return null;
+                      const meta = getCategoryMeta(cat);
+                      const CatIcon = meta.icon;
+
+                      return (
+                        <section key={cat}>
+                          <div className="flex items-center gap-2 mb-3">
+                            <div className={`w-7 h-7 rounded-xl flex items-center justify-center ${
+                              cat === 'Minuman' ? 'bg-secondary/15 text-secondary' : 'bg-primary/15 text-primary'
+                            }`}>
+                              <CatIcon size={15} />
+                            </div>
+                            <h2 className="text-sm sm:text-base font-extrabold text-dark tracking-tight">{cat}</h2>
+                            <span className="text-[11px] font-bold text-gray-400 bg-gray-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
+                              {items.length}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3 gap-3 sm:gap-4">
+                            {items.map(renderOnlineCard)}
+                          </div>
+                        </section>
+                      );
+                    })}
+                  </div>
+                );
+              }
+
+              return (
+                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3 gap-3 sm:gap-4">
+                  {filteredProduk.map(renderOnlineCard)}
+                </div>
+              );
+            })()}
           </div>
 
           {/* ===== Right: Cart Sidebar (Desktop) ===== */}
