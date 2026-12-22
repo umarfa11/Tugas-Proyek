@@ -14,17 +14,17 @@ const extractPublicId = (url) => {
   return `${folder}/${publicId}`;
 };
 
-// Background job to clean up deactivated products older than 30 days
+// Background job to clean up deactivated products older than 7 days
 const cleanupDeactivatedProducts = async () => {
   try {
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
-    // Find all products that have been deactivated for more than 30 days
+    // Find all products that have been deactivated for more than 7 days
     const productsToDelete = await prisma.produk.findMany({
       where: {
         deactivatedAt: {
-          lt: thirtyDaysAgo
+          lt: sevenDaysAgo
         }
       },
       select: { id: true, gambar: true }
@@ -183,7 +183,7 @@ const deleteProduk = async (req, res) => {
       }
     });
 
-    res.status(200).json({ message: 'Produk deactivated successfully for 30 days' });
+    res.status(200).json({ message: 'Produk deactivated successfully for 7 days' });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Internal server error' });

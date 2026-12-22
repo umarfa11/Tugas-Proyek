@@ -591,7 +591,7 @@ const KelolaProduk = () => {
           </div>
           <p className="text-dark font-medium mb-1">Nonaktifkan produk ini?</p>
           <p className="text-gray-400 text-sm mb-6 animate-fade-in">
-            <span className="font-semibold text-dark">{deletingProduk?.namaProduk}</span> akan dinonaktifkan (diarsipkan) selama 30 hari sebelum dihapus permanen.
+            <span className="font-semibold text-dark">{deletingProduk?.namaProduk}</span> akan dinonaktifkan (diarsipkan) selama 7 hari sebelum dihapus permanen.
           </p>
           <div className="flex gap-3">
             <Button variant="outline" className="flex-1" onClick={() => setIsDeleteOpen(false)}>

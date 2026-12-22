@@ -58,7 +58,7 @@ const ProdukDeaktif = () => {
     const diffTime = now - deactivatedAt;
     const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
 
-    const remaining = 30 - diffDays;
+    const remaining = 7 - diffDays;
     return remaining > 0 ? remaining : 0;
   };
 
@@ -74,7 +74,7 @@ const ProdukDeaktif = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-dark">Produk Deaktif</h1>
-          <p className="text-gray-400 text-sm mt-1">Daftar produk yang diarsipkan sementara selama 30 hari sebelum dihapus permanen</p>
+          <p className="text-gray-400 text-sm mt-1">Daftar produk yang diarsipkan sementara selama 7 hari sebelum dihapus permanen</p>
         </div>
       </div>
 
