@@ -96,11 +96,6 @@ function App() {
             <AdminLayout><MonitorAntrian /></AdminLayout>
           </ProtectedRoute>
         } />
-        <Route path="/kasir/produk" element={
-          <ProtectedRoute allowedRoles={['kasir', 'super_admin']}>
-            <AdminLayout><KelolaProduk /></AdminLayout>
-          </ProtectedRoute>
-        } />
 
         <Route path="*" element={<NotFound />} />
       </Routes>
