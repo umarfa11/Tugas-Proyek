@@ -292,11 +292,6 @@ const InputPesanan = () => {
                       
                       <div className="flex items-center justify-between mt-auto pt-2">
                         <p className="text-dark font-black text-lg">{formatRupiah(produk.harga)}</p>
-                        {!isOutOfStock && (
-                          <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors">
-                            <Plus size={18} strokeWidth={3} />
-                          </div>
-                        )}
                       </div>
                     </div>
                   </button>
