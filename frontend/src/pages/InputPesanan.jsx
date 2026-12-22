@@ -271,8 +271,12 @@ const InputPesanan = () => {
                         />
                       ) : (
                         <div className="w-full h-full flex flex-col items-center justify-center text-gray-300 bg-gradient-to-tr from-rose-50/40 via-slate-50 to-orange-50/40 dark:from-slate-800 dark:via-slate-800/80 dark:to-slate-900 p-2 transition-transform duration-700 group-hover:scale-105">
-                          <div className="w-10 h-10 rounded-xl bg-white shadow-xs flex items-center justify-center text-primary/70 mb-1 border border-rose-100/50 dark:border-slate-700">
-                            <Soup size={22} />
+                          <div className={`w-10 h-10 rounded-xl bg-white shadow-xs flex items-center justify-center mb-1 border ${
+                            produk.kategori === 'Minuman'
+                              ? 'text-secondary border-teal-100/60 dark:border-slate-700'
+                              : 'text-primary/70 border-rose-100/50 dark:border-slate-700'
+                          }`}>
+                            {produk.kategori === 'Minuman' ? <Coffee size={22} /> : <Soup size={22} />}
                           </div>
                           <span className="text-[10px] font-bold text-gray-400">Kasir Baksoku</span>
                         </div>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  Plus, Pencil, Trash2, Search, Soup, AlertTriangle,
+  Plus, Pencil, Trash2, Search, Soup, Coffee, AlertTriangle,
   Image as ImageIcon, Upload, X, Camera,
   RefreshCw, Check, Smartphone
 } from 'lucide-react';
@@ -348,8 +348,12 @@ const KelolaProduk = () => {
                           className="w-12 h-12 object-cover rounded-lg border border-gray-100"
                         />
                       ) : (
-                        <div className="w-12 h-12 rounded-lg border border-rose-100/50 bg-gradient-to-tr from-rose-50/40 via-slate-50 to-orange-50/40 flex items-center justify-center text-primary/70">
-                          <Soup size={20} />
+                        <div className={`w-12 h-12 rounded-lg border bg-gradient-to-tr from-rose-50/40 via-slate-50 to-orange-50/40 dark:from-slate-800 dark:via-slate-800/80 dark:to-slate-900 flex items-center justify-center ${
+                          produk.kategori === 'Minuman'
+                            ? 'border-teal-100/60 dark:border-slate-700 text-secondary'
+                            : 'border-rose-100/50 dark:border-slate-700 text-primary/70'
+                        }`}>
+                          {produk.kategori === 'Minuman' ? <Coffee size={20} /> : <Soup size={20} />}
                         </div>
                       )}
                     </td>
