@@ -183,7 +183,7 @@ const MonitorAntrian = () => {
               {/* BODY: INFORMASI PEMBELI & DETAIL PRODUK */}
               <div className="p-5 space-y-4">
                 {/* 2. INFORMASI PEMBELI (NAMA & NOMOR HP) */}
-                <div className="bg-slate-50/90 rounded-xl p-3.5 border border-slate-200/70 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="bg-slate-50/90 dark:bg-slate-800/80 rounded-xl p-3.5 border border-slate-200/70 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {/* Nama Pembeli */}
                   <div className="flex items-start gap-3">
                     <div className="w-8 h-8 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-primary shrink-0 shadow-2xs mt-0.5">
@@ -193,7 +193,7 @@ const MonitorAntrian = () => {
                       <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
                         Nama Pembeli
                       </span>
-                      <span className="text-base font-extrabold text-gray-900 block truncate" title={item.namaPembeli}>
+                      <span className="text-base font-extrabold text-gray-900 dark:text-slate-100 block truncate" title={item.namaPembeli}>
                         {item.namaPembeli || 'Pelanggan'}
                       </span>
                     </div>
@@ -210,16 +210,9 @@ const MonitorAntrian = () => {
                       </span>
                       {item.nomorHp ? (
                         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                          <span className="text-sm font-extrabold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200">
+                          <span className="text-sm font-extrabold text-emerald-800 bg-emerald-50 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30 px-2.5 py-0.5 rounded-md border">
                             {item.nomorHp}
                           </span>
-                          <button 
-                            onClick={() => handleKirimWA(item)}
-                            className="text-xs font-bold text-emerald-700 hover:text-emerald-800 underline inline-flex items-center gap-1 cursor-pointer"
-                            title="Buka Chat WhatsApp"
-                          >
-                            <MessageCircle size={13} /> Chat WA
-                          </button>
                         </div>
                       ) : (
                         <span className="text-xs font-medium text-gray-400 italic block mt-0.5">
@@ -244,7 +237,7 @@ const MonitorAntrian = () => {
                   {/* List / Tabel Produk */}
                   <div className="border border-gray-200 rounded-xl overflow-hidden divide-y divide-gray-100 bg-white shadow-2xs">
                     {item.detailPesanan?.map((detail, idx) => (
-                      <div key={idx} className="p-3 sm:px-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors">
+                      <div key={idx} className="p-3 sm:px-4 flex items-center justify-between hover:bg-slate-50/60 dark:hover:bg-slate-800/50 transition-colors">
                         <div className="flex items-center gap-3 min-w-0 pr-2">
                           <span className="w-5 h-5 rounded-full bg-primary/10 text-primary font-bold text-[11px] flex items-center justify-center shrink-0">
                             {idx + 1}
@@ -254,7 +247,7 @@ const MonitorAntrian = () => {
                               {detail.produk?.namaProduk || 'Menu Produk'}
                             </span>
                             <span className="text-[11px] text-gray-400 font-medium">
-                              @ {formatRupiah(detail.produk?.harga || (detail.subtotal / detail.jumlah))}
+                              {formatRupiah(detail.produk?.harga || (detail.subtotal / detail.jumlah))}
                             </span>
                           </div>
                         </div>
