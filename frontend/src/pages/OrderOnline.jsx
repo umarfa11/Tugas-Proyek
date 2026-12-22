@@ -54,21 +54,55 @@ const OrderOnline = () => {
   const [successOrder, setSuccessOrder] = useState(null);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
 
-  // Fetch Products
-  const fetchProduk = async () => {
-    setIsLoadingProduk(true);
+  // Fetch Products (silent = true untuk polling realtime tanpa flicker loading)
+  const fetchProduk = async (silent = false) => {
+    if (!silent) setIsLoadingProduk(true);
     try {
       const res = await api.get('/produk');
-      setProdukList(res.data);
+      const data = Array.isArray(res.data) ? res.data : [];
+      setProdukList(data);
+      // Sinkronkan stok & harga item di keranjang dengan data terbaru
+      setCart(prev =>
+        prev
+          .map(item => {
+            const fresh = data.find(p => p.id === item.produkId);
+            if (!fresh || Number(fresh.stok) <= 0) return null;
+            const cappedQty = Math.min(item.jumlah, Number(fresh.stok));
+            return {
+              ...item,
+              namaProduk: fresh.namaProduk,
+              harga: Number(fresh.harga),
+              stok: fresh.stok,
+              gambar: fresh.gambar,
+              jumlah: cappedQty,
+              subtotal: cappedQty * Number(fresh.harga)
+            };
+          })
+          .filter(Boolean)
+      );
     } catch (err) {
       console.error('Error fetching produk:', err);
     } finally {
-      setIsLoadingProduk(false);
+      if (!silent) setIsLoadingProduk(false);
     }
   };
 
   useEffect(() => {
     fetchProduk();
+
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetchProduk(true);
+      }
+    }, 5000);
+
+    const handleFocus = () => fetchProduk(true);
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+    };
   }, []);
 
   // Persist cart
@@ -369,7 +403,7 @@ const OrderOnline = () => {
   return (
     <div className="min-h-screen bg-slate-50 text-dark flex flex-col font-sans pb-28 lg:pb-8">
       {/* ===== Header Bar (Perfect Alignment & Uniform Height) ===== */}
-      <header className="bg-white/95 backdrop-blur-md border-b border-gray-100 sticky top-0 z-30 shadow-xs">
+      <header className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-gray-100 dark:border-slate-800 sticky top-0 z-30 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           {/* Logo & Title */}
           <div className="flex items-center gap-2.5 min-w-0">
@@ -685,7 +719,7 @@ const OrderOnline = () => {
             {/* Footer Summary */}
             <div className="p-4 border-t border-gray-100 bg-white">
               {/* Customer Info Reminder */}
-              <div className="mb-3.5 p-3 bg-rose-50/50 rounded-2xl border border-rose-100/60 flex items-center justify-between text-xs">
+              <div className="mb-3.5 p-3 bg-rose-50/50 dark:bg-rose-500/10 rounded-2xl border border-rose-100/60 dark:border-rose-500/20 flex items-center justify-between text-xs">
                 <div>
                   <span className="text-[10px] text-gray-400 block font-medium">Pemesan:</span>
                   <span className="font-bold text-dark">{customerName || 'Belum diisi'}</span>
