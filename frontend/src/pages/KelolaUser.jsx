@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Plus, Trash2, AlertTriangle, ShieldCheck, User, Pencil, Lock, Unlock, Power } from 'lucide-react';
+import { Users, Plus, Trash2, AlertTriangle, ShieldCheck, User, Pencil, Lock, Unlock, Power, Clock, Save } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Modal from '../components/ui/Modal';
@@ -20,6 +20,13 @@ const KelolaUser = () => {
   const [togglingUserId, setTogglingUserId] = useState(null);
   const [isTogglingAll, setIsTogglingAll] = useState(false);
   const [statusNotice, setStatusNotice] = useState(null);
+  const [jadwal, setJadwal] = useState({
+    autoJadwal: false,
+    jamBuka: '08:00',
+    jamTutup: '21:00',
+    isWithinHours: true
+  });
+  const [isSavingJadwal, setIsSavingJadwal] = useState(false);
 
   // Form states
   const [formData, setFormData] = useState({ nama: '', username: '', password: '', role: 'kasir' });
@@ -37,9 +44,55 @@ const KelolaUser = () => {
     }
   };
 
+  const fetchJadwal = async () => {
+    try {
+      const res = await api.get('/auth/jadwal');
+      setJadwal(res.data);
+    } catch (err) {
+      console.error('Error fetching jadwal:', err);
+    }
+  };
+
   useEffect(() => {
     fetchUsers();
+    fetchJadwal();
   }, []);
+
+  const handleToggleAutoJadwal = async () => {
+    const nextAuto = !jadwal.autoJadwal;
+    setIsSavingJadwal(true);
+    try {
+      const res = await api.put('/auth/jadwal', {
+        autoJadwal: nextAuto,
+        jamBuka: jadwal.jamBuka,
+        jamTutup: jadwal.jamTutup
+      });
+      setJadwal(res.data);
+      showNotice(nextAuto ? 'success' : 'warning', res.data.message);
+    } catch (err) {
+      showNotice('error', err.response?.data?.message || 'Gagal mengubah jadwal otomatis');
+    } finally {
+      setIsSavingJadwal(false);
+    }
+  };
+
+  const handleSaveJadwal = async (e) => {
+    e.preventDefault();
+    setIsSavingJadwal(true);
+    try {
+      const res = await api.put('/auth/jadwal', {
+        autoJadwal: jadwal.autoJadwal,
+        jamBuka: jadwal.jamBuka,
+        jamTutup: jadwal.jamTutup
+      });
+      setJadwal(res.data);
+      showNotice('success', `Jam operasional disimpan (${res.data.jamBuka} - ${res.data.jamTutup} WIB)`);
+    } catch (err) {
+      showNotice('error', err.response?.data?.message || 'Gagal menyimpan jam operasional');
+    } finally {
+      setIsSavingJadwal(false);
+    }
+  };
 
   const handleAdd = () => {
     setEditingUser(null);
@@ -240,6 +293,97 @@ const KelolaUser = () => {
           </div>
         </div>
       )}
+
+      {/* Pengaturan Jam Buka & Tutup Otomatis */}
+      <form
+        onSubmit={handleSaveJadwal}
+        className="mb-6 bg-white rounded-2xl border border-gray-100 p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+      >
+        <div className="flex items-start sm:items-center gap-3.5">
+          <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+            jadwal.autoJadwal
+              ? jadwal.isWithinHours
+                ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                : 'bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400'
+              : 'bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400'
+          }`}>
+            <Clock size={22} />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="font-bold text-dark text-sm sm:text-base">
+                Jadwal Buka / Tutup Toko Otomatis
+              </h2>
+              <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wide ${
+                jadwal.autoJadwal
+                  ? jadwal.isWithinHours
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400'
+                    : 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400'
+                  : 'bg-gray-100 text-gray-500 dark:bg-slate-800 dark:text-slate-400'
+              }`}>
+                {jadwal.autoJadwal
+                  ? jadwal.isWithinHours ? 'Aktif • Sedang Buka' : 'Aktif • Sedang Tutup'
+                  : 'Nonaktif (Manual)'}
+              </span>
+            </div>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Akses kasir otomatis dibuka &amp; ditutup sesuai jam operasional toko (WIB).
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2">
+            <label className="text-xs font-semibold text-gray-500">Buka</label>
+            <input
+              type="time"
+              value={jadwal.jamBuka}
+              onChange={(e) => setJadwal({ ...jadwal, jamBuka: e.target.value })}
+              className="px-2.5 py-1.5 rounded-xl border border-gray-200 text-xs font-bold bg-gray-50 text-dark focus:outline-none focus:border-primary"
+              required
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-xs font-semibold text-gray-500">Tutup</label>
+            <input
+              type="time"
+              value={jadwal.jamTutup}
+              onChange={(e) => setJadwal({ ...jadwal, jamTutup: e.target.value })}
+              className="px-2.5 py-1.5 rounded-xl border border-gray-200 text-xs font-bold bg-gray-50 text-dark focus:outline-none focus:border-primary"
+              required
+            />
+          </div>
+
+          <Button
+            type="submit"
+            variant="outline"
+            size="sm"
+            icon={Save}
+            isLoading={isSavingJadwal}
+            className="text-xs"
+          >
+            Simpan Jam
+          </Button>
+
+          <button
+            type="button"
+            disabled={isSavingJadwal}
+            onClick={handleToggleAutoJadwal}
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
+              jadwal.autoJadwal ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-gray-300 dark:bg-slate-600 hover:bg-gray-400'
+            }`}
+            title={jadwal.autoJadwal ? 'Matikan jadwal otomatis' : 'Aktifkan jadwal otomatis'}
+          >
+            <span
+              aria-hidden="true"
+              style={{ backgroundColor: '#ffffff' }}
+              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full shadow ring-0 transition duration-200 ease-in-out ${
+                jadwal.autoJadwal ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </div>
+      </form>
 
       {/* Status Notice */}
       {statusNotice && (

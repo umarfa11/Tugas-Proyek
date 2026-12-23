@@ -1,6 +1,7 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const prisma = require('../config/db');
+const { TIME_REGEX, getStoreSchedule } = require('../utils/storeSchedule');
 
 const BCRYPT_REGEX = /^\$2[aby]\$\d{2}\$.{53}$/;
 
@@ -134,12 +135,22 @@ const login = async (req, res) => {
       return res.status(401).json({ message: 'Password salah. Silakan periksa kembali password Anda.' });
     }
 
-    // Cek apakah akses kasir sedang ditutup oleh Super Admin
-    if (user.role === 'kasir' && !user.isActive) {
-      return res.status(403).json({
-        message: 'Akses kasir sedang ditutup oleh Admin. Silakan hubungi Admin untuk membuka akses.',
-        code: 'KASIR_CLOSED'
-      });
+    // Cek apakah akses kasir sedang ditutup oleh Super Admin atau di luar jam operasional
+    if (user.role === 'kasir') {
+      if (!user.isActive) {
+        return res.status(403).json({
+          message: 'Akses kasir sedang ditutup oleh Admin. Silakan hubungi Admin untuk membuka akses.',
+          code: 'KASIR_CLOSED'
+        });
+      }
+
+      const schedule = await getStoreSchedule();
+      if (schedule.autoJadwal && !schedule.isWithinHours) {
+        return res.status(403).json({
+          message: `Toko sedang tutup (Jam operasional: ${schedule.jamBuka} - ${schedule.jamTutup} WIB).`,
+          code: 'KASIR_CLOSED'
+        });
+      }
     }
 
     // Generate JWT
@@ -364,6 +375,56 @@ const updateUser = async (req, res) => {
   }
 };
 
+const getJadwalToko = async (req, res) => {
+  try {
+    const schedule = await getStoreSchedule();
+    res.status(200).json(schedule);
+  } catch (error) {
+    console.error('Error getting store schedule:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+const updateJadwalToko = async (req, res) => {
+  try {
+    const { autoJadwal, jamBuka, jamTutup } = req.body;
+
+    if (jamBuka !== undefined && !TIME_REGEX.test(String(jamBuka))) {
+      return res.status(400).json({ message: 'Format jam buka tidak valid (gunakan HH:MM)' });
+    }
+    if (jamTutup !== undefined && !TIME_REGEX.test(String(jamTutup))) {
+      return res.status(400).json({ message: 'Format jam tutup tidak valid (gunakan HH:MM)' });
+    }
+
+    const current = await getStoreSchedule();
+    await prisma.pengaturanToko.upsert({
+      where: { id: 1 },
+      update: {
+        autoJadwal: typeof autoJadwal === 'boolean' ? autoJadwal : current.autoJadwal,
+        jamBuka: jamBuka !== undefined ? String(jamBuka) : current.jamBuka,
+        jamTutup: jamTutup !== undefined ? String(jamTutup) : current.jamTutup
+      },
+      create: {
+        id: 1,
+        autoJadwal: typeof autoJadwal === 'boolean' ? autoJadwal : false,
+        jamBuka: jamBuka !== undefined ? String(jamBuka) : '08:00',
+        jamTutup: jamTutup !== undefined ? String(jamTutup) : '21:00'
+      }
+    });
+
+    const updated = await getStoreSchedule();
+    res.status(200).json({
+      message: updated.autoJadwal
+        ? `Jadwal otomatis aktif (${updated.jamBuka} - ${updated.jamTutup} WIB)`
+        : 'Jadwal otomatis dinonaktifkan',
+      ...updated
+    });
+  } catch (error) {
+    console.error('Error updating store schedule:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
 module.exports = {
   register,
   login,
@@ -372,5 +433,7 @@ module.exports = {
   toggleUserStatus,
   toggleAllKasirStatus,
   deleteUser,
-  updateUser
+  updateUser,
+  getJadwalToko,
+  updateJadwalToko
 };

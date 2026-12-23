@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const prisma = require('../config/db');
+const { getStoreSchedule } = require('../utils/storeSchedule');
 
 const verifyToken = async (req, res, next) => {
   const token = req.headers.authorization?.split(' ')[1]; // Format: Bearer <token>
@@ -24,11 +25,21 @@ const verifyToken = async (req, res, next) => {
       });
     }
 
-    if (user.role === 'kasir' && !user.isActive) {
-      return res.status(401).json({
-        message: 'Akses kasir sedang ditutup oleh Admin. Anda telah dikeluarkan otomatis.',
-        code: 'KASIR_CLOSED'
-      });
+    if (user.role === 'kasir') {
+      if (!user.isActive) {
+        return res.status(401).json({
+          message: 'Akses kasir sedang ditutup oleh Admin. Anda telah dikeluarkan otomatis.',
+          code: 'KASIR_CLOSED'
+        });
+      }
+
+      const schedule = await getStoreSchedule();
+      if (schedule.autoJadwal && !schedule.isWithinHours) {
+        return res.status(401).json({
+          message: `Akses kasir tutup otomatis (di luar jam operasional ${schedule.jamBuka} - ${schedule.jamTutup} WIB).`,
+          code: 'KASIR_CLOSED'
+        });
+      }
     }
 
     req.user = user; // { id, nama, username, role, isActive }

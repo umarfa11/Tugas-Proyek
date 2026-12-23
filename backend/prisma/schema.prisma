@@ -105,3 +105,13 @@ model Pembayaran {
 
   @@map("pembayaran")
 }
+
+model PengaturanToko {
+  id         Int      @id @default(1)
+  autoJadwal Boolean  @default(false) @map("auto_jadwal")
+  jamBuka    String   @default("08:00") @map("jam_buka") @db.VarChar(5)
+  jamTutup   String   @default("21:00") @map("jam_tutup") @db.VarChar(5)
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("pengaturan_toko")
+}

@@ -13,6 +13,8 @@ router.get('/me', verifyToken, authController.getMe);
 
 // Protected Admin Routes
 router.get('/users', verifyToken, verifyRole(['super_admin']), authController.getUsers);
+router.get('/jadwal', verifyToken, verifyRole(['super_admin']), authController.getJadwalToko);
+router.put('/jadwal', verifyToken, verifyRole(['super_admin']), authController.updateJadwalToko);
 router.patch('/kasir/status-all', verifyToken, verifyRole(['super_admin']), authController.toggleAllKasirStatus);
 router.patch('/users/:id/status', verifyToken, verifyRole(['super_admin']), authController.toggleUserStatus);
 router.delete('/users/:id', verifyToken, verifyRole(['super_admin']), authController.deleteUser);
