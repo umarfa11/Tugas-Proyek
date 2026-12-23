@@ -199,8 +199,8 @@ const Struk = ({ data, onClose }) => {
   return (
     <div>
       {/* UI Preview (Appears in the Modal before printing) */}
-      <div className="bg-gray-100/80 dark:bg-slate-800/60 border border-gray-200 dark:border-slate-700 p-4 rounded-2xl mb-5 mx-auto max-w-sm">
-        <div className="max-h-72 overflow-y-auto rounded-xl shadow-md">
+      <div className="bg-gray-100/80 dark:bg-slate-800/60 border border-gray-200 dark:border-slate-700 p-3.5 rounded-2xl mb-5 mx-auto max-w-sm">
+        <div className="max-h-[55vh] overflow-y-auto rounded-xl shadow-md">
           <div
             style={{ backgroundColor: '#ffffff', color: '#0f172a' }}
             className="w-full p-5 text-[11px] font-mono leading-relaxed"
@@ -223,6 +223,21 @@ const Struk = ({ data, onClose }) => {
               </p>
             </div>
 
+            <div className="py-2.5 text-[10px] space-y-1 border-b border-dashed border-gray-300">
+              <div className="flex justify-between">
+                <span style={{ color: '#64748b' }}>Waktu:</span>
+                <span style={{ color: '#0f172a' }}>{formatDate(data.enteredAt || data.createdAt || new Date())}</span>
+              </div>
+              <div className="flex justify-between">
+                <span style={{ color: '#64748b' }}>Pembeli:</span>
+                <span style={{ color: '#0f172a' }} className="font-semibold">{data.namaPembeli || data.pesanan?.namaPembeli || 'Pelanggan'}</span>
+              </div>
+              <div className="flex justify-between">
+                <span style={{ color: '#64748b' }}>Metode:</span>
+                <span style={{ color: '#0f172a' }} className="uppercase font-semibold">{metode}</span>
+              </div>
+            </div>
+
             {/* Items List for Preview */}
             <div className="py-3 space-y-2 border-b border-dashed border-gray-300">
               {items.map((item, idx) => (
@@ -238,13 +253,27 @@ const Struk = ({ data, onClose }) => {
               ))}
             </div>
 
-            <div className="pt-3 flex justify-between items-center text-xs">
-              <span style={{ color: '#475569' }} className="font-semibold">Total</span>
-              <span style={{ color: '#0f172a' }} className="font-black text-sm">{formatRupiah(total)}</span>
+            <div className="pt-3 space-y-1 text-xs">
+              <div className="flex justify-between items-center">
+                <span style={{ color: '#475569' }} className="font-semibold">Total</span>
+                <span style={{ color: '#0f172a' }} className="font-black text-sm">{formatRupiah(total)}</span>
+              </div>
+              {isTunai && (
+                <>
+                  <div className="flex justify-between text-[11px]">
+                    <span style={{ color: '#64748b' }}>Tunai</span>
+                    <span style={{ color: '#0f172a' }}>{formatRupiah(bayar)}</span>
+                  </div>
+                  <div className="flex justify-between text-[11px]">
+                    <span style={{ color: '#64748b' }}>Kembali</span>
+                    <span style={{ color: '#0f172a' }} className="font-semibold">{formatRupiah(kembali)}</span>
+                  </div>
+                </>
+              )}
             </div>
 
-            <p style={{ color: '#94a3b8' }} className="text-center mt-4 text-[9px] italic">
-              Pratinjau struk thermal 58mm
+            <p style={{ color: '#64748b' }} className="text-center mt-4 pt-3 border-t border-dashed border-gray-300 text-[10px]">
+              Terima kasih atas kunjungan Anda!
             </p>
           </div>
         </div>
