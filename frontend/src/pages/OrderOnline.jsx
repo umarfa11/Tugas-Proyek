@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
   Search, ShoppingCart, Plus, Minus, Trash2, User, 
   Soup, ArrowRight, CheckCircle2,
   Utensils, Coffee, CakeSlice, MoreHorizontal, ChefHat,
   Phone, Sparkles, Clock, AlertCircle, MessageCircle,
-  Upload, Image as ImageIcon, Share2, X, Copy, Check
+  Upload, Image as ImageIcon, Share2, X, Copy, Check, LogOut
 } from 'lucide-react';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
@@ -16,6 +17,7 @@ const ADMIN_WA_DISPLAY = '085232971811';
 const ADMIN_WA_NUMBER = '6285232971811';
 
 const OrderOnline = () => {
+  const navigate = useNavigate();
   // Products
   const [produkList, setProdukList] = useState([]);
   const [search, setSearch] = useState('');
@@ -402,6 +404,15 @@ const OrderOnline = () => {
     }
   };
 
+  const handleLogout = () => {
+    localStorage.removeItem('bakso_customer_name');
+    localStorage.removeItem('bakso_customer_phone');
+    setCustomerName('');
+    setCustomerPhone('');
+    setCart([]);
+    navigate('/login');
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 text-dark flex flex-col font-sans pb-28 lg:pb-8">
       {/* ===== Header Bar (Perfect Alignment & Uniform Height) ===== */}
@@ -463,6 +474,17 @@ const OrderOnline = () => {
                   {totalItemCount}
                 </span>
               )}
+            </button>
+
+            {/* Keluar Button (Sama seperti Sistem Kasir) */}
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="h-10 px-3 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 border border-transparent hover:border-red-200 dark:hover:border-red-500/20 flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer shrink-0"
+              title="Keluar ke Halaman Awal"
+            >
+              <LogOut size={16} />
+              <span className="hidden sm:inline">Keluar</span>
             </button>
           </div>
         </div>
@@ -691,7 +713,7 @@ const OrderOnline = () => {
                 </div>
               ) : (
                 cart.map((item) => (
-                  <div key={item.produkId} className="p-3 bg-gray-50/70 rounded-2xl border border-gray-100 flex items-center gap-2.5">
+                  <div key={item.produkId} className="p-3 bg-gray-50/70 dark:bg-slate-800/80 rounded-2xl border border-gray-100 dark:border-slate-700 flex items-center gap-2.5">
                     <div className="flex-1 min-w-0">
                       <h4 className="font-bold text-dark text-xs truncate">{item.namaProduk}</h4>
                       <p className="text-xs font-semibold text-primary">{formatRupiah(item.harga)}</p>
@@ -749,18 +771,32 @@ const OrderOnline = () => {
                 <span className="text-xs text-gray-400 font-medium">{totalItemCount} Item</span>
               </div>
 
-              <button
-                disabled={cart.length === 0}
-                onClick={handleProceedToPayment}
-                className={`w-full py-3.5 rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                  cart.length === 0
-                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                    : 'bg-gradient-to-r from-primary to-rose-500 text-white shadow-md shadow-primary/25 hover:shadow-lg hover:-translate-y-0.5 active:scale-95'
-                }`}
-              >
-                <span>Bayar via QRIS</span>
-                <ArrowRight size={16} />
-              </button>
+              <div className="flex gap-2">
+                {cart.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCart([]);
+                      setIsCartMobileOpen(false);
+                    }}
+                    className="px-3.5 py-3 rounded-2xl font-bold text-sm border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 dark:hover:bg-rose-500/10 dark:hover:text-rose-400 dark:hover:border-rose-500/30 transition-all cursor-pointer"
+                  >
+                    Batalkan
+                  </button>
+                )}
+                <button
+                  disabled={cart.length === 0}
+                  onClick={handleProceedToPayment}
+                  className={`flex-1 py-3 rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                    cart.length === 0
+                      ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                      : 'bg-gradient-to-r from-primary to-rose-500 text-white shadow-md shadow-primary/25 hover:shadow-lg hover:-translate-y-0.5 active:scale-95'
+                  }`}
+                >
+                  <span>Bayar via QRIS</span>
+                  <ArrowRight size={16} />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -824,20 +860,32 @@ const OrderOnline = () => {
             </button>
           </div>
 
-          <div className="flex justify-between items-center pt-2">
+          <div className="flex justify-between items-center pt-2 gap-2">
             <div>
               <span className="text-[10px] text-gray-400 block uppercase font-bold">Total Bayar:</span>
               <span className="text-xl font-black text-primary">{formatRupiah(totalHarga)}</span>
             </div>
-            <button
-              onClick={() => {
-                setIsCartMobileOpen(false);
-                handleProceedToPayment();
-              }}
-              className="px-5 py-2.5 bg-gradient-to-r from-primary to-rose-500 text-white rounded-xl font-bold text-xs shadow-md cursor-pointer active:scale-95"
-            >
-              Lanjut ke QRIS
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCart([]);
+                  setIsCartMobileOpen(false);
+                }}
+                className="px-3.5 py-2.5 rounded-xl font-bold text-xs border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400 cursor-pointer"
+              >
+                Batalkan
+              </button>
+              <button
+                onClick={() => {
+                  setIsCartMobileOpen(false);
+                  handleProceedToPayment();
+                }}
+                className="px-5 py-2.5 bg-gradient-to-r from-primary to-rose-500 text-white rounded-xl font-bold text-xs shadow-md cursor-pointer active:scale-95"
+              >
+                Lanjut ke QRIS
+              </button>
+            </div>
           </div>
         </div>
       </Modal>
