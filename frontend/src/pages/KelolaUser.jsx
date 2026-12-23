@@ -311,11 +311,14 @@ const KelolaUser = () => {
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span
-                className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                  jadwal.autoJadwal ? 'bg-emerald-500' : 'bg-rose-500'
+              <button
+                type="button"
+                disabled={isSavingJadwal}
+                onClick={handleToggleAutoJadwal}
+                className={`w-3 h-3 rounded-full shrink-0 transition-transform hover:scale-125 cursor-pointer disabled:opacity-50 ${
+                  jadwal.autoJadwal ? 'bg-emerald-500 ring-4 ring-emerald-500/20' : 'bg-rose-500 ring-4 ring-rose-500/20'
                 }`}
-                title={jadwal.autoJadwal ? 'Jadwal Otomatis: ON' : 'Jadwal Otomatis: OFF'}
+                title={jadwal.autoJadwal ? 'Jadwal Otomatis: ON (klik untuk matikan)' : 'Jadwal Otomatis: OFF (klik untuk aktifkan)'}
               />
               <h2 className="font-bold text-dark text-sm sm:text-base">
                 Jadwal Buka / Tutup Toko Otomatis
@@ -359,24 +362,6 @@ const KelolaUser = () => {
           >
             Simpan Jam
           </Button>
-
-          <button
-            type="button"
-            disabled={isSavingJadwal}
-            onClick={handleToggleAutoJadwal}
-            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
-              jadwal.autoJadwal ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-gray-300 dark:bg-slate-600 hover:bg-gray-400'
-            }`}
-            title={jadwal.autoJadwal ? 'Matikan jadwal otomatis' : 'Aktifkan jadwal otomatis'}
-          >
-            <span
-              aria-hidden="true"
-              style={{ backgroundColor: '#ffffff' }}
-              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full shadow ring-0 transition duration-200 ease-in-out ${
-                jadwal.autoJadwal ? 'translate-x-5' : 'translate-x-0'
-              }`}
-            />
-          </button>
         </div>
       </form>
 
@@ -433,33 +418,17 @@ const KelolaUser = () => {
                   </div>
                 </div>
 
-                {/* Toggle Buka/Tutup untuk akun Kasir */}
+                {/* Indikator titik Buka/Tutup untuk akun Kasir */}
                 {usr.role === 'kasir' && (
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span
-                      className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                        usr.isActive !== false ? 'bg-emerald-500' : 'bg-rose-500'
-                      }`}
-                      title={usr.isActive !== false ? 'Akses Kasir: Buka' : 'Akses Kasir: Tutup'}
-                    />
-                    <button
-                      type="button"
-                      disabled={togglingUserId === usr.id}
-                      onClick={() => handleToggleUserStatus(usr)}
-                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
-                        usr.isActive !== false ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-gray-300 hover:bg-gray-400'
-                      }`}
-                      title={usr.isActive !== false ? 'Tutup akses kasir ini (paksa logout)' : 'Buka akses kasir ini'}
-                    >
-                      <span
-                        aria-hidden="true"
-                        style={{ backgroundColor: '#ffffff' }}
-                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full shadow ring-0 transition duration-200 ease-in-out ${
-                          usr.isActive !== false ? 'translate-x-5' : 'translate-x-0'
-                        }`}
-                      />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    disabled={togglingUserId === usr.id}
+                    onClick={() => handleToggleUserStatus(usr)}
+                    className={`w-3 h-3 rounded-full shrink-0 transition-transform hover:scale-125 cursor-pointer disabled:opacity-50 mt-1 ${
+                      usr.isActive !== false ? 'bg-emerald-500 ring-4 ring-emerald-500/20' : 'bg-rose-500 ring-4 ring-rose-500/20'
+                    }`}
+                    title={usr.isActive !== false ? 'Akses Kasir: Buka (klik untuk tutup)' : 'Akses Kasir: Tutup (klik untuk buka)'}
+                  />
                 )}
               </div>
 
