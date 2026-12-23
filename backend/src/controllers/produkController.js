@@ -65,6 +65,9 @@ const getAllProduk = async (req, res) => {
     const produk = await prisma.produk.findMany({
       where: {
         deactivatedAt: null
+      },
+      orderBy: {
+        namaProduk: 'asc'
       }
     });
     res.status(200).json(produk);
@@ -81,6 +84,9 @@ const getDeactivatedProduk = async (req, res) => {
         deactivatedAt: {
           not: null
         }
+      },
+      orderBy: {
+        namaProduk: 'asc'
       }
     });
     res.status(200).json(produk);

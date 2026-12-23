@@ -66,11 +66,13 @@ const InputPesanan = () => {
   }, []);
 
   // Filter
-  const filteredProduk = produkList.filter(p => {
-    const matchSearch = p.namaProduk.toLowerCase().includes(search.toLowerCase());
-    const matchCategory = activeCategory === 'Semua' || p.kategori === activeCategory;
-    return matchSearch && matchCategory;
-  });
+  const filteredProduk = produkList
+    .filter(p => {
+      const matchSearch = p.namaProduk.toLowerCase().includes(search.toLowerCase());
+      const matchCategory = activeCategory === 'Semua' || p.kategori === activeCategory;
+      return matchSearch && matchCategory;
+    })
+    .sort((a, b) => a.namaProduk.localeCompare(b.namaProduk, 'id', { sensitivity: 'base' }));
 
   // Cart operations
   const addToCart = (produk) => {

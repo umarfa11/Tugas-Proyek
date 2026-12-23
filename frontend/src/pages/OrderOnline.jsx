@@ -162,11 +162,13 @@ const OrderOnline = () => {
   };
 
   // Filtered Products
-  const filteredProduk = produkList.filter(p => {
-    const matchSearch = p.namaProduk.toLowerCase().includes(search.toLowerCase());
-    const matchCategory = activeCategory === 'Semua' || p.kategori === activeCategory;
-    return matchSearch && matchCategory;
-  });
+  const filteredProduk = produkList
+    .filter(p => {
+      const matchSearch = p.namaProduk.toLowerCase().includes(search.toLowerCase());
+      const matchCategory = activeCategory === 'Semua' || p.kategori === activeCategory;
+      return matchSearch && matchCategory;
+    })
+    .sort((a, b) => a.namaProduk.localeCompare(b.namaProduk, 'id', { sensitivity: 'base' }));
 
   // Category Meta
   const getCategoryMeta = (cat) => {
