@@ -71,7 +71,7 @@ const Login = () => {
     <div className="min-h-screen w-full flex bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans overflow-hidden">
       
       {/* Left Column - Portal & Form */}
-      <div className="w-full lg:w-1/2 flex flex-col justify-center px-6 sm:px-12 md:px-16 lg:px-16 xl:px-24 py-8 relative z-10 bg-white dark:bg-slate-950 overflow-y-auto border-r border-slate-200/80 dark:border-slate-800/80">
+      <div className="w-full lg:w-1/2 flex flex-col justify-center px-6 sm:px-12 md:px-16 lg:px-16 xl:px-24 py-6 relative z-10 bg-white dark:bg-slate-950 overflow-hidden border-r border-slate-200/80 dark:border-slate-800/80">
         {/* Subtle futuristic ambient glow */}
         <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-rose-500/10 dark:bg-rose-500/15 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-cyan-500/10 dark:bg-cyan-500/10 blur-3xl" />
