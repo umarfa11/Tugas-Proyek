@@ -57,10 +57,16 @@ const cleanupDeactivatedProducts = async () => {
   }
 };
 
+let lastCleanupAt = 0;
+const CLEANUP_INTERVAL_MS = 10 * 60 * 1000; // 10 menit
+
 const getAllProduk = async (req, res) => {
   try {
-    // Run cleanup in background without blocking response
-    cleanupDeactivatedProducts().catch(err => console.error("Error in cleanup job:", err));
+    // Run cleanup at most once every 10 minutes per warm instance
+    if (Date.now() - lastCleanupAt > CLEANUP_INTERVAL_MS) {
+      lastCleanupAt = Date.now();
+      cleanupDeactivatedProducts().catch(err => console.error("Error in cleanup job:", err));
+    }
 
     const produk = await prisma.produk.findMany({
       where: {
