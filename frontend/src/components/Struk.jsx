@@ -199,45 +199,60 @@ const Struk = ({ data, onClose }) => {
   return (
     <div>
       {/* UI Preview (Appears in the Modal before printing) */}
-      <div className="bg-white border border-gray-200 p-4 rounded-xl shadow-sm mb-5 mx-auto max-w-sm">
-        <div className="flex items-center justify-center bg-gray-50 h-64 overflow-hidden rounded-lg border border-dashed border-gray-300 relative">
-          <div className="w-[58mm] bg-white border border-gray-200 shadow-sm p-4 text-[10px] font-mono transform scale-90 origin-top">
-             <div className="text-center mb-2">
-                <h1 className="font-bold text-sm leading-tight">KASIR BAKSOKU</h1>
-                <p className="text-[8px]">Sistem Kasir & Antrian Cerdas</p>
-             </div>
-             <div className="border-t border-dashed border-black my-2"></div>
-             <div className="text-center">
-                <p className="text-[8px]">NOMOR ANTRIAN</p>
-                <p className="text-2xl font-bold">{data.nomorAntrian || data.pesanan?.nomorAntrian || '-'}</p>
-             </div>
-             <div className="border-t border-dashed border-black my-2"></div>
-             
-             {/* Items List for Preview */}
-             <div className="space-y-1 mb-2">
-                {items.slice(0, 3).map((item, idx) => (
-                  <div key={idx} className="mb-1">
-                    <div className="font-bold text-[8px] truncate">{item.namaProduk || item.produk?.namaProduk}</div>
-                    <div className="flex justify-between text-[8px]">
-                      <span>{item.jumlah} x {formatRupiah(item.harga || item.produk?.harga || 0)}</span>
-                      <span>{formatRupiah(item.subtotal)}</span>
-                    </div>
+      <div className="bg-gray-100/80 dark:bg-slate-800/60 border border-gray-200 dark:border-slate-700 p-4 rounded-2xl mb-5 mx-auto max-w-sm">
+        <div className="max-h-72 overflow-y-auto rounded-xl shadow-md">
+          <div
+            style={{ backgroundColor: '#ffffff', color: '#0f172a' }}
+            className="w-full p-5 text-[11px] font-mono leading-relaxed"
+          >
+            <div className="text-center pb-3 border-b border-dashed border-gray-300">
+              <h1 style={{ color: '#0f172a' }} className="font-extrabold text-sm tracking-wide">
+                KASIR BAKSOKU
+              </h1>
+              <p style={{ color: '#64748b' }} className="text-[10px] mt-0.5">
+                Sistem Kasir &amp; Antrian Cerdas
+              </p>
+            </div>
+
+            <div className="py-3 text-center border-b border-dashed border-gray-300">
+              <p style={{ color: '#64748b' }} className="text-[10px] uppercase tracking-wider font-semibold">
+                Nomor Antrian
+              </p>
+              <p style={{ color: '#0f172a' }} className="text-3xl font-black mt-0.5">
+                {data.nomorAntrian || data.pesanan?.nomorAntrian || '-'}
+              </p>
+            </div>
+
+            {/* Items List for Preview */}
+            <div className="py-3 space-y-2 border-b border-dashed border-gray-300">
+              {items.map((item, idx) => (
+                <div key={idx}>
+                  <div style={{ color: '#0f172a' }} className="font-bold text-[11px] truncate">
+                    {item.namaProduk || item.produk?.namaProduk}
                   </div>
-                ))}
-                {items.length > 3 && <div className="text-center text-[8px] text-gray-500">... ({items.length - 3} item lainnya)</div>}
-             </div>
-             
-             <div className="border-t border-dashed border-black my-1"></div>
-             <div className="flex justify-between mt-1"><span>Total</span><span className="font-bold">{formatRupiah(total)}</span></div>
-             <div className="text-center mt-4 text-[8px] italic text-gray-500">Klik 'Cetak Struk' untuk struk asli 58mm</div>
+                  <div style={{ color: '#475569' }} className="flex justify-between text-[10px]">
+                    <span>{item.jumlah} x {formatRupiah(item.harga || item.produk?.harga || 0)}</span>
+                    <span style={{ color: '#0f172a' }} className="font-semibold">{formatRupiah(item.subtotal)}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-3 flex justify-between items-center text-xs">
+              <span style={{ color: '#475569' }} className="font-semibold">Total</span>
+              <span style={{ color: '#0f172a' }} className="font-black text-sm">{formatRupiah(total)}</span>
+            </div>
+
+            <p style={{ color: '#94a3b8' }} className="text-center mt-4 text-[9px] italic">
+              Pratinjau struk thermal 58mm
+            </p>
           </div>
-          <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent"></div>
         </div>
       </div>
 
       {/* Status Koneksi & Feedback Printer Bluetooth */}
       {connectedPrinter && (
-        <div className="mb-3 px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-2 text-xs text-blue-700">
+        <div className="mb-3 px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-500/15 border border-blue-200 dark:border-blue-500/30 flex items-center justify-between gap-2 text-xs text-blue-700 dark:text-blue-300">
           <div className="flex items-center gap-1.5 min-w-0">
             <Bluetooth size={14} className="shrink-0" />
             <span className="font-semibold truncate">Terhubung: {connectedPrinter}</span>
@@ -245,7 +260,7 @@ const Struk = ({ data, onClose }) => {
           <button
             type="button"
             onClick={handleDisconnectBt}
-            className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:text-red-600 shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 dark:text-blue-300 hover:text-red-600 shrink-0 cursor-pointer"
             title="Putuskan koneksi printer"
           >
             <Unplug size={12} /> Putus
@@ -256,8 +271,8 @@ const Struk = ({ data, onClose }) => {
       {btStatus && (
         <div className={`mb-3 p-3 rounded-xl border text-xs font-medium flex flex-col gap-1.5 ${
           btStatus.type === 'success'
-            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-            : 'bg-red-50 border-red-200 text-red-600'
+            ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+            : 'bg-red-50 dark:bg-red-500/15 border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-300'
         }`}>
           <div className="flex items-start gap-2">
             {btStatus.type === 'success' ? (

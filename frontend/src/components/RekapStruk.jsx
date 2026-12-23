@@ -113,39 +113,64 @@ const RekapStruk = ({ data, stats, filterInfo, onClose }) => {
   return (
     <div>
       {/* UI Preview */}
-      <div className="bg-white border border-gray-200 p-4 rounded-xl shadow-sm mb-5 mx-auto max-w-sm">
-        <div className="flex items-center justify-center bg-gray-50 h-72 overflow-hidden rounded-lg border border-dashed border-gray-300 relative">
-          <div className="w-[58mm] bg-white border border-gray-200 shadow-sm p-4 text-[10px] font-mono transform scale-90 origin-top">
-             <div className="text-center mb-2">
-                <h1 className="font-bold text-sm leading-tight">KASIR BAKSOKU</h1>
-                <p className="text-[8px]">REKAP PENJUALAN</p>
-             </div>
-             <div className="border-t border-dashed border-black my-2"></div>
-             
-             <div className="text-[8px] mb-2 space-y-0.5">
-                <div className="flex justify-between"><span>Periode:</span><span>{filterInfo}</span></div>
-                <div className="flex justify-between font-bold mt-1"><span>PENDAPATAN:</span><span>{formatRupiah(stats.totalPendapatan)}</span></div>
-                <div className="flex justify-between"><span>Total Trx:</span><span>{stats.totalTransaksi}</span></div>
-             </div>
+      <div className="bg-gray-100/80 dark:bg-slate-800/60 border border-gray-200 dark:border-slate-700 p-4 rounded-2xl mb-5 mx-auto max-w-sm">
+        <div className="max-h-72 overflow-y-auto rounded-xl shadow-md">
+          <div
+            style={{ backgroundColor: '#ffffff', color: '#0f172a' }}
+            className="w-full p-5 text-[11px] font-mono leading-relaxed"
+          >
+            <div className="text-center pb-3 border-b border-dashed border-gray-300">
+              <h1 style={{ color: '#0f172a' }} className="font-extrabold text-sm tracking-wide">
+                KASIR BAKSOKU
+              </h1>
+              <p style={{ color: '#64748b' }} className="text-[10px] mt-0.5 uppercase tracking-wider">
+                Rekap Penjualan
+              </p>
+            </div>
 
-             <div className="border-t border-dashed border-black my-2"></div>
-             <div className="text-center mb-1"><span className="font-bold text-[8px]">RINCIAN</span></div>
-             
-             <div className="space-y-2">
-                {data.slice(0, 4).map((item, idx) => (
-                  <div key={idx} className="text-[8px]">
-                    <div className="flex justify-between font-bold">
-                      <span className="truncate w-24">#{item.nomorAntrian} - {item.namaPembeli}</span>
-                      <span>{formatRupiah(item.totalHarga)}</span>
-                    </div>
-                  </div>
-                ))}
-                {data.length > 4 && <div className="text-center text-[8px] text-gray-500">... ({data.length - 4} transaksi)</div>}
-             </div>
-             
-             <div className="text-center mt-4 text-[8px] italic text-gray-500">Klik 'Cetak Rekap' untuk struk asli 58mm</div>
+            <div className="py-3 text-[10px] space-y-1 border-b border-dashed border-gray-300">
+              <div className="flex justify-between">
+                <span style={{ color: '#64748b' }}>Periode:</span>
+                <span style={{ color: '#0f172a' }} className="font-semibold">{filterInfo}</span>
+              </div>
+              <div className="flex justify-between font-bold">
+                <span style={{ color: '#475569' }}>PENDAPATAN:</span>
+                <span style={{ color: '#0f172a' }}>{formatRupiah(stats.totalPendapatan)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span style={{ color: '#64748b' }}>Total Trx:</span>
+                <span style={{ color: '#0f172a' }} className="font-semibold">{stats.totalTransaksi}</span>
+              </div>
+            </div>
+
+            <div className="pt-3 pb-1 text-center">
+              <span style={{ color: '#64748b' }} className="font-bold text-[10px] uppercase tracking-wider">
+                Rincian
+              </span>
+            </div>
+
+            <div className="space-y-1.5 pb-2">
+              {data.slice(0, 5).map((item, idx) => (
+                <div key={idx} className="text-[10px] flex justify-between font-semibold">
+                  <span style={{ color: '#0f172a' }} className="truncate pr-2">
+                    #{item.nomorAntrian} - {item.namaPembeli}
+                  </span>
+                  <span style={{ color: '#0f172a' }} className="shrink-0">
+                    {formatRupiah(item.totalHarga)}
+                  </span>
+                </div>
+              ))}
+              {data.length > 5 && (
+                <div style={{ color: '#64748b' }} className="text-center text-[10px] pt-1">
+                  ... (+{data.length - 5} transaksi lainnya)
+                </div>
+              )}
+            </div>
+
+            <p style={{ color: '#94a3b8' }} className="text-center mt-3 text-[9px] italic">
+              Pratinjau struk rekap 58mm
+            </p>
           </div>
-          <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent"></div>
         </div>
       </div>
 
