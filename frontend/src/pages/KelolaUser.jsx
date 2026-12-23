@@ -311,20 +311,15 @@ const KelolaUser = () => {
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
+              <span
+                className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                  jadwal.autoJadwal ? 'bg-emerald-500' : 'bg-rose-500'
+                }`}
+                title={jadwal.autoJadwal ? 'Jadwal Otomatis: ON' : 'Jadwal Otomatis: OFF'}
+              />
               <h2 className="font-bold text-dark text-sm sm:text-base">
                 Jadwal Buka / Tutup Toko Otomatis
               </h2>
-              <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wide ${
-                jadwal.autoJadwal
-                  ? jadwal.isWithinHours
-                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400'
-                    : 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400'
-                  : 'bg-gray-100 text-gray-500 dark:bg-slate-800 dark:text-slate-400'
-              }`}>
-                {jadwal.autoJadwal
-                  ? jadwal.isWithinHours ? 'Aktif • Sedang Buka' : 'Aktif • Sedang Tutup'
-                  : 'Nonaktif (Manual)'}
-              </span>
             </div>
             <p className="text-xs text-gray-500 mt-0.5">
               Akses kasir otomatis dibuka &amp; ditutup sesuai jam operasional toko (WIB).
@@ -440,7 +435,13 @@ const KelolaUser = () => {
 
                 {/* Toggle Buka/Tutup untuk akun Kasir */}
                 {usr.role === 'kasir' && (
-                  <div className="flex flex-col items-end gap-1 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                        usr.isActive !== false ? 'bg-emerald-500' : 'bg-rose-500'
+                      }`}
+                      title={usr.isActive !== false ? 'Akses Kasir: Buka' : 'Akses Kasir: Tutup'}
+                    />
                     <button
                       type="button"
                       disabled={togglingUserId === usr.id}
@@ -458,11 +459,6 @@ const KelolaUser = () => {
                         }`}
                       />
                     </button>
-                    <span className={`text-[10px] font-bold ${
-                      usr.isActive !== false ? 'text-emerald-600' : 'text-rose-500'
-                    }`}>
-                      {usr.isActive !== false ? 'Buka' : 'Tutup'}
-                    </span>
                   </div>
                 )}
               </div>
