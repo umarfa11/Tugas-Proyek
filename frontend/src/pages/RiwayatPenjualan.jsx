@@ -8,6 +8,7 @@ import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
 import Modal from '../components/ui/Modal';
 import RekapStruk from '../components/RekapStruk';
+import Struk from '../components/Struk';
 import api from '../services/api';
 import { exportRiwayatToPDF } from '../utils/pdfExporter';
 
@@ -101,6 +102,7 @@ const RiwayatPenjualan = () => {
 
   // Struk modal
   const [isRekapStrukOpen, setIsRekapStrukOpen] = useState(false);
+  const [reprintStrukData, setReprintStrukData] = useState(null);
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -149,6 +151,16 @@ const RiwayatPenjualan = () => {
 
     setStartDate(formatDateInput(start));
     setEndDate(formatDateInput(end));
+  };
+
+  const handleReprintStruk = async (id) => {
+    try {
+      const res = await api.get(`/riwayat/${id}/struk`);
+      setReprintStrukData(res.data);
+    } catch (err) {
+      console.error('Gagal memuat data struk:', err);
+      alert('Gagal memuat data struk transaksi');
+    }
   };
 
   // Detail expand
@@ -497,8 +509,15 @@ const RiwayatPenjualan = () => {
 
                     <div className="flex items-center gap-1 shrink-0">
                       <button
+                        onClick={() => handleReprintStruk(item.id)}
+                        className="p-2 rounded-lg text-gray-400 hover:text-primary hover:bg-primary/10 transition-colors cursor-pointer"
+                        title="Cetak Ulang Struk"
+                      >
+                        <Printer size={16} />
+                      </button>
+                      <button
                         onClick={() => handleToggleDetail(item.id)}
-                        className="p-2 rounded-lg text-gray-400 hover:text-secondary hover:bg-secondary/10 transition-colors"
+                        className="p-2 rounded-lg text-gray-400 hover:text-secondary hover:bg-secondary/10 transition-colors cursor-pointer"
                         title="Detail"
                       >
                         {expandedId === item.id ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -526,9 +545,20 @@ const RiwayatPenjualan = () => {
                           </div>
                         ))}
                       </div>
-                      <div className="border-t border-gray-200 mt-3 pt-3 flex justify-between text-sm font-bold">
-                        <span>Total</span>
-                        <span>{formatRupiah(detailData.totalHarga)}</span>
+                      <div className="border-t border-gray-200 mt-3 pt-3 flex items-center justify-between gap-3">
+                        <div className="text-sm font-bold flex items-center gap-2">
+                          <span>Total:</span>
+                          <span className="text-primary">{formatRupiah(detailData.totalHarga)}</span>
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          icon={Printer}
+                          onClick={() => setReprintStrukData(detailData)}
+                          className="text-xs"
+                        >
+                          Cetak Ulang Struk
+                        </Button>
                       </div>
                     </div>
                   </div>
@@ -577,6 +607,16 @@ const RiwayatPenjualan = () => {
             stats={{ totalPendapatan, totalTransaksi, totalTunai, totalQris }}
             filterInfo={startDate === endDate && startDate !== '' ? formatDate(startDate).split(',')[0] : (startDate ? formatDate(startDate).split(',')[0] + ' s/d ' + (endDate ? formatDate(endDate).split(',')[0] : 'Sekarang') : 'Semua Waktu')}
             onClose={() => setIsRekapStrukOpen(false)} 
+          />
+        )}
+      </Modal>
+
+      {/* Cetak Ulang Struk Transaksi Modal */}
+      <Modal isOpen={!!reprintStrukData} onClose={() => setReprintStrukData(null)} title="Cetak Ulang Struk" size="sm">
+        {reprintStrukData && (
+          <Struk
+            data={reprintStrukData}
+            onClose={() => setReprintStrukData(null)}
           />
         )}
       </Modal>
