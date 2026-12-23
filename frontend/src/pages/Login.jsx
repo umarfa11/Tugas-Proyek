@@ -71,20 +71,24 @@ const Login = () => {
     <div className="min-h-screen w-full flex bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans overflow-hidden">
       
       {/* Left Column - Portal & Form */}
-      <div className="w-full lg:w-1/2 flex flex-col justify-center px-6 sm:px-12 md:px-16 lg:px-16 xl:px-24 py-8 relative z-10 bg-white dark:bg-slate-900 overflow-y-auto border-r border-slate-200/80 dark:border-slate-800">
+      <div className="w-full lg:w-1/2 flex flex-col justify-center px-6 sm:px-12 md:px-16 lg:px-16 xl:px-24 py-8 relative z-10 bg-white dark:bg-slate-950 overflow-y-auto border-r border-slate-200/80 dark:border-slate-800/80">
+        {/* Subtle futuristic ambient glow */}
+        <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-rose-500/10 dark:bg-rose-500/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-cyan-500/10 dark:bg-cyan-500/10 blur-3xl" />
+
         <div className="w-full max-w-md mx-auto relative z-10 py-6">
           {/* Brand Logo & Name + Theme Toggle */}
-          <div className="flex items-center justify-between gap-3 mb-6">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 bg-rose-50 dark:bg-rose-950/60 rounded-xl flex items-center justify-center border border-rose-200/70 dark:border-rose-900/40 shrink-0">
-                <ChefHat size={24} className="text-rose-600 dark:text-rose-400" />
+          <div className="flex items-center justify-between gap-3 mb-7">
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 bg-gradient-to-br from-rose-500 to-rose-600 rounded-2xl flex items-center justify-center shadow-lg shadow-rose-500/25 ring-1 ring-white/20 shrink-0">
+                <ChefHat size={24} className="text-white" />
               </div>
               <div>
                 <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
                   KASIR BAKSOKU
                 </h1>
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                  Pemesanan Mandiri & Kasir POS
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium tracking-wide">
+                  Pemesanan Mandiri &amp; Kasir POS
                 </p>
               </div>
             </div>
@@ -92,22 +96,22 @@ const Login = () => {
             <ThemeToggle variant="compact" />
           </div>
 
-          {/* DUAL PORTAL SWITCHER: Bersih, Jelas, Tanpa Gradasi */}
-          <div className="bg-slate-100 dark:bg-slate-800 p-1.5 rounded-xl flex items-center mb-6 gap-1.5 border border-slate-200 dark:border-slate-700">
+          {/* DUAL PORTAL SWITCHER */}
+          <div className="bg-slate-100/90 dark:bg-slate-900/90 p-1.5 rounded-2xl flex items-center mb-7 gap-1.5 border border-slate-200/80 dark:border-slate-800 shadow-inner">
             {/* Tab 1: Pelanggan (Pesan Online) */}
             <button
               type="button"
               onClick={() => { setActiveTab('order'); setError(''); }}
-              className={`flex-1 py-2.5 px-3 rounded-lg font-bold text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 transition-all cursor-pointer ${
+              className={`flex-1 py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 transition-all duration-200 cursor-pointer ${
                 activeTab === 'order'
-                  ? 'bg-rose-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700/60'
+                  ? 'bg-gradient-to-r from-rose-500 to-rose-600 text-white shadow-md shadow-rose-500/25'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-slate-800/70'
               }`}
             >
               <Soup size={18} />
               <div className="text-center sm:text-left leading-tight">
                 <span className="block font-bold">Pesan Online</span>
-                <span className="text-[10px] opacity-80 font-normal hidden sm:inline">Khusus Pembeli</span>
+                <span className="text-[10px] opacity-85 font-normal hidden sm:inline">Khusus Pembeli</span>
               </div>
             </button>
 
@@ -115,16 +119,16 @@ const Login = () => {
             <button
               type="button"
               onClick={() => { setActiveTab('kasir'); setError(''); }}
-              className={`flex-1 py-2.5 px-3 rounded-lg font-bold text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 transition-all cursor-pointer ${
+              className={`flex-1 py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 transition-all duration-200 cursor-pointer ${
                 activeTab === 'kasir'
-                  ? 'bg-slate-900 dark:bg-slate-700 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700/60'
+                  ? 'bg-gradient-to-r from-slate-800 to-slate-900 dark:from-slate-700 dark:to-slate-800 text-white shadow-md shadow-slate-900/20'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-slate-800/70'
               }`}
             >
               <Store size={18} />
               <div className="text-center sm:text-left leading-tight">
                 <span className="block font-bold">Sistem Kasir</span>
-                <span className="text-[10px] opacity-80 font-normal hidden sm:inline">Khusus Staf</span>
+                <span className="text-[10px] opacity-85 font-normal hidden sm:inline">Khusus Staf</span>
               </div>
             </button>
           </div>
@@ -148,8 +152,8 @@ const Login = () => {
                 </p>
               </div>
 
-              {/* Card Informasi Pelanggan - Solid & Nyaman */}
-              <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3.5">
+              {/* Card Informasi Pelanggan */}
+              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-900/70 backdrop-blur-sm border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3.5">
                 <div className="flex items-start gap-3">
                   <div className="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 flex items-center justify-center shrink-0 mt-0.5">
                     <Smartphone size={16} />
@@ -187,10 +191,10 @@ const Login = () => {
                 </div>
               </div>
 
-              {/* TOMBOL BESAR ORDER ONLINE - Solid Rose Color (Tanpa Gradasi) */}
+              {/* TOMBOL BESAR ORDER ONLINE */}
               <Link
                 to="/order"
-                className="w-full py-3.5 px-6 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-bold text-base flex items-center justify-center gap-2.5 shadow-sm transition-colors text-center group cursor-pointer"
+                className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-rose-500 via-rose-600 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white font-bold text-base flex items-center justify-center gap-2.5 shadow-lg shadow-rose-500/30 hover:shadow-xl hover:shadow-rose-500/40 hover:-translate-y-0.5 transition-all duration-200 text-center group cursor-pointer"
               >
                 <Soup size={20} />
                 <span>Buka Menu & Pesan Sekarang</span>
@@ -297,7 +301,7 @@ const Login = () => {
                   <Button 
                     type="submit" 
                     size="lg" 
-                    className="w-full font-bold text-base rounded-xl !bg-rose-600 hover:!bg-rose-700 active:!bg-rose-800 text-white shadow-xs transition-colors border-transparent cursor-pointer"
+                    className="w-full font-bold text-base rounded-2xl !bg-gradient-to-r !from-rose-500 !via-rose-600 !to-pink-600 hover:!from-rose-600 hover:!to-pink-700 text-white shadow-lg shadow-rose-500/25 hover:shadow-xl hover:shadow-rose-500/35 hover:-translate-y-0.5 transition-all duration-200 border-transparent cursor-pointer"
                     isLoading={isLoading}
                     icon={LogIn}
                   >
@@ -329,51 +333,58 @@ const Login = () => {
         </div>
       </div>
 
-      {/* Right Column - Clean Showcase (Solid Dark, Tanpa Gradasi) */}
-      <div className="hidden lg:flex lg:w-1/2 relative bg-slate-900 dark:bg-slate-950 items-center justify-center p-12 overflow-hidden">
-        {/* Background Image with Solid Dark Overlay */}
+      {/* Right Column - Futuristic Glassmorphic Showcase with Visible Background */}
+      <div className="hidden lg:flex lg:w-1/2 relative bg-slate-950 items-center justify-center p-12 overflow-hidden">
+        {/* Background Image clearly visible */}
         <img 
           src="/bakso_login_bg.png" 
           alt="Bakso Background" 
-          className="absolute inset-0 w-full h-full object-cover opacity-25"
+          className="absolute inset-0 w-full h-full object-cover opacity-75 scale-105"
         />
         
-        {/* Solid Dark Overlay (Tanpa Gradasi) */}
-        <div className="absolute inset-0 bg-slate-950/70" />
+        {/* Futuristic Gradient Vignette Overlay */}
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-slate-900/55" />
+        {/* Subtle Tech Grid & Ambient Glow */}
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#ffffff0a_1px,transparent_1px),linear-gradient(to_bottom,#ffffff0a_1px,transparent_1px)] bg-[size:36px_36px]" />
+        <div className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-rose-500/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-cyan-500/20 blur-3xl" />
         
-        {/* Content Showcase Card - Solid, Rapi & Nyaman */}
-        <div className="relative z-10 max-w-lg w-full bg-slate-900/90 border border-slate-800 p-8 xl:p-10 rounded-2xl shadow-xl space-y-6 text-white">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold">
-            <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+        {/* Content Showcase Card - Frosted Glassmorphism */}
+        <div className="relative z-10 max-w-lg w-full bg-slate-950/55 backdrop-blur-xl border border-white/15 p-8 xl:p-10 rounded-3xl shadow-[0_24px_60px_-15px_rgba(0,0,0,0.75)] space-y-6 text-white">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-slate-100 text-xs font-semibold">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
             Sistem Kasir & Pemesanan Online Aktif
           </div>
 
           <div>
-            <h2 className="text-2xl xl:text-3xl font-extrabold leading-tight text-white">
-              Satu Sistem Terpadu,<br />Dua Pengalaman Mudah.
+            <h2 className="text-2xl xl:text-3xl font-extrabold leading-tight text-white tracking-tight">
+              Satu Sistem Terpadu,<br />
+              <span className="bg-gradient-to-r from-rose-400 via-pink-300 to-cyan-300 bg-clip-text text-transparent">
+                Dua Pengalaman Mudah.
+              </span>
             </h2>
-            <p className="text-slate-300 text-sm leading-relaxed mt-3">
+            <p className="text-slate-200/90 text-sm leading-relaxed mt-3">
               Pelanggan memesan mandiri via smartphone tanpa antre, sementara staf kasir memproses pesanan dan memantau stok secara rapi dan akurat.
             </p>
           </div>
 
-          {/* 2 Feature Badges - Solid */}
+          {/* 2 Feature Badges - Glass */}
           <div className="grid grid-cols-2 gap-3.5 text-left pt-1">
-            <div className="p-4 bg-slate-800/80 rounded-xl border border-slate-700/80">
+            <div className="p-4 bg-white/5 hover:bg-white/10 backdrop-blur-md rounded-2xl border border-white/10 hover:border-rose-400/40 transition-all duration-200">
               <div className="text-rose-400 font-bold text-xs uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                 <Soup size={15} /> Pelanggan
               </div>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Scan QR menu, bayar QRIS, & terima notifikasi WhatsApp saat pesanan siap.
+              <p className="text-xs text-slate-200/85 leading-relaxed">
+                Scan QR menu, bayar QRIS, &amp; terima notifikasi WhatsApp saat pesanan siap.
               </p>
             </div>
 
-            <div className="p-4 bg-slate-800/80 rounded-xl border border-slate-700/80">
-              <div className="text-sky-400 font-bold text-xs uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+            <div className="p-4 bg-white/5 hover:bg-white/10 backdrop-blur-md rounded-2xl border border-white/10 hover:border-cyan-400/40 transition-all duration-200">
+              <div className="text-cyan-400 font-bold text-xs uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                 <Store size={15} /> Kasir POS
               </div>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Monitor antrean pesanan real-time, pantau stok bahan, & cetak struk transaksi.
+              <p className="text-xs text-slate-200/85 leading-relaxed">
+                Monitor antrean pesanan real-time, pantau stok bahan, &amp; cetak struk transaksi.
               </p>
             </div>
           </div>
