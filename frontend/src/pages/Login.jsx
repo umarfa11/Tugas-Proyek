@@ -200,20 +200,6 @@ const Login = () => {
                 <span>Buka Menu & Pesan Sekarang</span>
                 <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
               </Link>
-
-              {/* Beralih ke Staf */}
-              <div className="text-center pt-2">
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Staf atau kasir restoran?{' '}
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('kasir')}
-                    className="font-semibold text-slate-800 dark:text-slate-200 hover:underline cursor-pointer"
-                  >
-                    Masuk ke Sistem Kasir di sini
-                  </button>
-                </p>
-              </div>
             </div>
           )}
 
@@ -309,20 +295,6 @@ const Login = () => {
                   </Button>
                 </div>
               </form>
-
-              {/* Link Switcher */}
-              <div className="text-center pt-2">
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Bukan kasir?{' '}
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('order')}
-                    className="font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
-                  >
-                    Beralih ke Pemesanan Online Pelanggan 🍜
-                  </button>
-                </p>
-              </div>
             </div>
           )}
 
