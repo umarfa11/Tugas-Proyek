@@ -58,30 +58,12 @@ const KelolaUser = () => {
     fetchJadwal();
   }, []);
 
-  const handleToggleAutoJadwal = async () => {
-    const nextAuto = !jadwal.autoJadwal;
-    setIsSavingJadwal(true);
-    try {
-      const res = await api.put('/auth/jadwal', {
-        autoJadwal: nextAuto,
-        jamBuka: jadwal.jamBuka,
-        jamTutup: jadwal.jamTutup
-      });
-      setJadwal(res.data);
-      showNotice(nextAuto ? 'success' : 'warning', res.data.message);
-    } catch (err) {
-      showNotice('error', err.response?.data?.message || 'Gagal mengubah jadwal otomatis');
-    } finally {
-      setIsSavingJadwal(false);
-    }
-  };
-
   const handleSaveJadwal = async (e) => {
     e.preventDefault();
     setIsSavingJadwal(true);
     try {
       const res = await api.put('/auth/jadwal', {
-        autoJadwal: jadwal.autoJadwal,
+        autoJadwal: true,
         jamBuka: jadwal.jamBuka,
         jamTutup: jadwal.jamTutup
       });
@@ -310,20 +292,9 @@ const KelolaUser = () => {
             <Clock size={22} />
           </div>
           <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <button
-                type="button"
-                disabled={isSavingJadwal}
-                onClick={handleToggleAutoJadwal}
-                className={`w-3 h-3 rounded-full shrink-0 transition-transform hover:scale-125 cursor-pointer disabled:opacity-50 ${
-                  jadwal.autoJadwal ? 'bg-emerald-500 ring-4 ring-emerald-500/20' : 'bg-rose-500 ring-4 ring-rose-500/20'
-                }`}
-                title={jadwal.autoJadwal ? 'Jadwal Otomatis: ON (klik untuk matikan)' : 'Jadwal Otomatis: OFF (klik untuk aktifkan)'}
-              />
-              <h2 className="font-bold text-dark text-sm sm:text-base">
-                Jadwal Buka / Tutup Toko Otomatis
-              </h2>
-            </div>
+            <h2 className="font-bold text-dark text-sm sm:text-base">
+              Jadwal Buka / Tutup Toko Otomatis
+            </h2>
             <p className="text-xs text-gray-500 mt-0.5">
               Akses kasir otomatis dibuka &amp; ditutup sesuai jam operasional toko (WIB).
             </p>
@@ -418,18 +389,18 @@ const KelolaUser = () => {
                   </div>
                 </div>
 
-                {/* Indikator titik Buka/Tutup untuk akun Kasir */}
-                {usr.role === 'kasir' && (
-                  <button
-                    type="button"
-                    disabled={togglingUserId === usr.id}
-                    onClick={() => handleToggleUserStatus(usr)}
-                    className={`w-3 h-3 rounded-full shrink-0 transition-transform hover:scale-125 cursor-pointer disabled:opacity-50 mt-1 ${
-                      usr.isActive !== false ? 'bg-emerald-500 ring-4 ring-emerald-500/20' : 'bg-rose-500 ring-4 ring-rose-500/20'
-                    }`}
-                    title={usr.isActive !== false ? 'Akses Kasir: Buka (klik untuk tutup)' : 'Akses Kasir: Tutup (klik untuk buka)'}
-                  />
-                )}
+                {/* Indikator status online/offline untuk akun Kasir (read-only) */}
+                {usr.role === 'kasir' && (() => {
+                  const isKasirOnline = usr.isActive !== false && (!jadwal.autoJadwal || jadwal.isWithinHours);
+                  return (
+                    <span
+                      className={`w-3 h-3 rounded-full shrink-0 mt-1 ${
+                        isKasirOnline ? 'bg-emerald-500 ring-4 ring-emerald-500/20' : 'bg-rose-500 ring-4 ring-rose-500/20'
+                      }`}
+                      title={isKasirOnline ? 'Online (Jam Operasional Buka)' : 'Offline (Tutup / Di Luar Jam Operasional)'}
+                    />
+                  );
+                })()}
               </div>
 
               {/* Bottom Card Area */}
