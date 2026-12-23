@@ -153,16 +153,6 @@ const RiwayatPenjualan = () => {
     setEndDate(formatDateInput(end));
   };
 
-  const handleReprintStruk = async (id) => {
-    try {
-      const res = await api.get(`/riwayat/${id}/struk`);
-      setReprintStrukData(res.data.struk || res.data);
-    } catch (err) {
-      console.error('Gagal memuat data struk:', err);
-      alert('Gagal memuat data struk transaksi');
-    }
-  };
-
   // Detail expand
   const handleToggleDetail = async (id) => {
     if (expandedId === id) {
@@ -508,13 +498,6 @@ const RiwayatPenjualan = () => {
                     </div>
 
                     <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        onClick={() => handleReprintStruk(item.id)}
-                        className="p-2 rounded-lg text-gray-400 hover:text-primary hover:bg-primary/10 transition-colors cursor-pointer"
-                        title="Cetak Ulang Struk"
-                      >
-                        <Printer size={16} />
-                      </button>
                       <button
                         onClick={() => handleToggleDetail(item.id)}
                         className="p-2 rounded-lg text-gray-400 hover:text-secondary hover:bg-secondary/10 transition-colors cursor-pointer"
