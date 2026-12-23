@@ -156,7 +156,7 @@ const RiwayatPenjualan = () => {
   const handleReprintStruk = async (id) => {
     try {
       const res = await api.get(`/riwayat/${id}/struk`);
-      setReprintStrukData(res.data);
+      setReprintStrukData(res.data.struk || res.data);
     } catch (err) {
       console.error('Gagal memuat data struk:', err);
       alert('Gagal memuat data struk transaksi');
