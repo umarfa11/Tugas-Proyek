@@ -2,15 +2,18 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { 
   ListOrdered, Clock, CheckCircle2, 
   RefreshCw, User, Timer, Soup, MessageCircle, Smartphone, Phone,
-  Check, Utensils
+  Check, Utensils, XCircle, AlertTriangle
 } from 'lucide-react';
 import Button from '../components/ui/Button';
+import Modal from '../components/ui/Modal';
 import api from '../services/api';
 
 const MonitorAntrian = () => {
   const [antrian, setAntrian] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
+  const [cancelingItem, setCancelingItem] = useState(null);
+  const [isCanceling, setIsCanceling] = useState(false);
 
   const fetchAntrian = useCallback(async () => {
     try {
@@ -283,32 +286,96 @@ const MonitorAntrian = () => {
                 </div>
 
                 {/* 4. ACTIONS */}
-                <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-gray-100 flex-wrap">
-                  {item.nomorHp && (
-                    <button
-                      onClick={() => handleKirimWA(item)}
-                      className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs transition-all active:scale-95 cursor-pointer"
-                      title="Kirim Pesan WhatsApp Selesai ke Pelanggan"
-                    >
-                      <MessageCircle size={14} />
-                      <span>Kirim WA</span>
-                    </button>
-                  )}
-                  <Button
-                    variant={index === 0 ? 'primary' : 'outline'}
-                    size="sm"
-                    icon={CheckCircle2}
-                    isLoading={updatingId === item.id}
-                    onClick={() => handleSelesai(item)}
+                <div className="pt-2 flex items-center justify-between gap-2.5 border-t border-gray-100 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setCancelingItem(item)}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 text-xs font-bold transition-all cursor-pointer"
+                    title="Batalkan / Tolak Pesanan Fiktif (Stok Dikembalikan)"
                   >
-                    Tandai Selesai
-                  </Button>
+                    <XCircle size={14} />
+                    <span>Batalkan</span>
+                  </button>
+
+                  <div className="flex items-center gap-2.5 flex-wrap ml-auto">
+                    {item.nomorHp && (
+                      <button
+                        onClick={() => handleKirimWA(item)}
+                        className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs transition-all active:scale-95 cursor-pointer"
+                        title="Kirim Pesan WhatsApp Selesai ke Pelanggan"
+                      >
+                        <MessageCircle size={14} />
+                        <span>Kirim WA</span>
+                      </button>
+                    )}
+                    <Button
+                      variant={index === 0 ? 'primary' : 'outline'}
+                      size="sm"
+                      icon={CheckCircle2}
+                      isLoading={updatingId === item.id}
+                      onClick={() => handleSelesai(item)}
+                    >
+                      Tandai Selesai
+                    </Button>
+                  </div>
                 </div>
               </div>
             </div>
           ))}
         </div>
       )}
+
+      {/* Modal Konfirmasi Batalkan Pesanan */}
+      <Modal
+        isOpen={!!cancelingItem}
+        onClose={() => !isCanceling && setCancelingItem(null)}
+        title="Batalkan Pesanan?"
+        size="sm"
+      >
+        <div className="text-center py-2">
+          <div className="mx-auto w-14 h-14 rounded-full bg-rose-50 dark:bg-rose-500/15 flex items-center justify-center mb-4">
+            <AlertTriangle size={28} className="text-rose-600 dark:text-rose-400" />
+          </div>
+          <p className="text-dark font-bold text-base mb-1">
+            Antrian #{cancelingItem?.nomorAntrian} — {cancelingItem?.namaPembeli || 'Pelanggan'}
+          </p>
+          <p className="text-gray-500 text-xs leading-relaxed mb-6">
+            Pesanan ini akan dihapus dari antrean (tidak masuk omzet) dan <strong>stok produk akan otomatis dikembalikan</strong>.
+          </p>
+          <div className="flex gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              className="flex-1"
+              disabled={isCanceling}
+              onClick={() => setCancelingItem(null)}
+            >
+              Kembali
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              className="flex-1 !bg-rose-600 hover:!bg-rose-700"
+              isLoading={isCanceling}
+              onClick={async () => {
+                if (!cancelingItem) return;
+                setIsCanceling(true);
+                try {
+                  await api.delete(`/pesanan/${cancelingItem.id}/batal`);
+                  setAntrian((prev) => prev.filter((a) => a.id !== cancelingItem.id));
+                  setCancelingItem(null);
+                } catch (err) {
+                  alert(err.response?.data?.message || 'Gagal membatalkan pesanan');
+                } finally {
+                  setIsCanceling(false);
+                }
+              }}
+            >
+              Ya, Batalkan
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };

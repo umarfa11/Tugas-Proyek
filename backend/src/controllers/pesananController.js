@@ -193,6 +193,24 @@ const createPesananOnline = async (req, res) => {
       return res.status(400).json({ message: 'Nama, nomor WhatsApp, dan menu pesanan wajib diisi' });
     }
 
+    // Anti-spam: cegah spam/duplikasi order dari nomor HP yang sama dalam 30 detik terakhir
+    const thirtySecondsAgo = new Date(Date.now() - 30 * 1000);
+    const recentOrder = await prisma.pesanan.findFirst({
+      where: {
+        tipePesanan: 'online',
+        nomorHp: String(nomorHp).trim(),
+        statusPesanan: 'diproses',
+        enteredAt: { gte: thirtySecondsAgo }
+      },
+      select: { id: true }
+    });
+
+    if (recentOrder) {
+      return res.status(429).json({
+        message: 'Pesanan Anda baru saja diterima. Tunggu sebentar sebelum membuat pesanan baru.'
+      });
+    }
+
     // 1. Fetch all products
     const productIds = items.map(item => item.produkId);
     const dbProducts = await prisma.produk.findMany({
@@ -344,10 +362,54 @@ const uploadBuktiTransfer = (req, res) => {
   });
 };
 
+const batalkanPesanan = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const pesananId = parseInt(id);
+
+    const pesanan = await prisma.pesanan.findUnique({
+      where: { id: pesananId },
+      include: { detailPesanan: true }
+    });
+
+    if (!pesanan) {
+      return res.status(404).json({ message: 'Pesanan tidak ditemukan' });
+    }
+
+    if (pesanan.statusPesanan === 'selesai') {
+      return res.status(400).json({ message: 'Pesanan yang sudah selesai tidak dapat dibatalkan' });
+    }
+
+    await prisma.$transaction(async (tx) => {
+      // Kembalikan stok produk
+      for (const detail of pesanan.detailPesanan) {
+        await tx.produk.update({
+          where: { id: detail.produkId },
+          data: {
+            stok: { increment: detail.jumlah }
+          }
+        });
+      }
+
+      await tx.pembayaran.deleteMany({ where: { pesananId } });
+      await tx.detailPesanan.deleteMany({ where: { pesananId } });
+      await tx.pesanan.delete({ where: { id: pesananId } });
+    });
+
+    res.status(200).json({
+      message: `Pesanan #${pesanan.nomorAntrian} (${pesanan.namaPembeli}) dibatalkan dan stok dikembalikan.`
+    });
+  } catch (error) {
+    console.error('Error in batalkanPesanan:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
 module.exports = {
   createPesanan,
   getAntrian,
   selesaikanPesanan,
+  batalkanPesanan,
   createPesananOnline,
   cekStatusPesanan,
   uploadBuktiTransfer
