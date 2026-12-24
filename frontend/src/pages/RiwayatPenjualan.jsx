@@ -216,7 +216,7 @@ const RiwayatPenjualan = () => {
   // Export to Excel (dilengkapi ringkasan total jumlah transaksi & pendapatan)
   const exportToExcel = () => {
     const headerRows = [
-      ['LAPORAN RIWAYAT PENJUALAN - KASIR BAKSOKU'],
+      ['LAPORAN RIWAYAT PENJUALAN - BAKSOKU'],
       ['Periode', filterPeriodeLabel],
       ['Metode Pembayaran', filterMetodeLabel],
       ['Tanggal Export', formatDate(new Date())],

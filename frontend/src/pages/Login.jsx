@@ -85,7 +85,7 @@ const Login = () => {
               </div>
               <div>
                 <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
-                  KASIR BAKSOKU
+                  BAKSOKU
                 </h1>
                 <p className="text-xs text-slate-500 dark:text-slate-400 font-medium tracking-wide">
                   Pemesanan Mandiri &amp; Kasir POS

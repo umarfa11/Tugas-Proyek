@@ -18,7 +18,7 @@ const RekapStruk = ({ data, stats, filterInfo, onClose }) => {
   const htmlContent = `
     <html>
       <head>
-        <title>Rekap Penjualan - KASIR BAKSOKU</title>
+        <title>Rekap Penjualan - BAKSOKU</title>
         <style>
           @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
           @page { margin: 0; }
@@ -48,7 +48,7 @@ const RekapStruk = ({ data, stats, filterInfo, onClose }) => {
       <body>
         <div class="content-wrapper">
           <div class="text-center mb-2">
-            <h1>KASIR BAKSOKU</h1>
+            <h1>BAKSOKU</h1>
             <p style="font-size: 9px;">REKAP PENJUALAN</p>
           </div>
           
@@ -121,7 +121,7 @@ const RekapStruk = ({ data, stats, filterInfo, onClose }) => {
           >
             <div className="text-center pb-3 border-b border-dashed border-gray-300">
               <h1 style={{ color: '#0f172a' }} className="font-extrabold text-sm tracking-wide">
-                KASIR BAKSOKU
+                BAKSOKU
               </h1>
               <p style={{ color: '#64748b' }} className="text-[10px] mt-0.5 uppercase tracking-wider">
                 Rekap Penjualan

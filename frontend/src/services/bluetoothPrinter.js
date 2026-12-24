@@ -121,7 +121,7 @@ export const buildStrukEscPos = (data) => {
 
   // Header
   pushBytes(...ALIGN_CENTER, ...BOLD_ON, ...SIZE_DOUBLE);
-  pushText('KASIR BAKSOKU');
+  pushText('BAKSOKU');
   pushBytes(...SIZE_NORMAL, ...BOLD_OFF);
   pushText('Sistem Kasir & Antrian Cerdas');
   pushText('Jl. Raya Bakso No. 99, Jakarta');

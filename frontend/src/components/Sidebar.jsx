@@ -59,7 +59,7 @@ const Sidebar = () => {
             <ChefHat size={24} className="text-primary" />
           </div>
           <div>
-            <h1 className="font-bold text-dark text-base tracking-tight">KASIR BAKSOKU</h1>
+            <h1 className="font-bold text-dark text-base tracking-tight">BAKSOKU</h1>
             <p className="text-xs text-gray-400 capitalize">{user?.role?.replace('_', ' ')}</p>
           </div>
         </div>

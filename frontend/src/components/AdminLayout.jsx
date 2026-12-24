@@ -73,7 +73,7 @@ const AdminLayout = ({ children }) => {
             <ChefHat size={18} />
           </div>
           <div>
-            <h1 className="font-bold text-dark text-sm tracking-tight leading-tight">KASIR BAKSOKU</h1>
+            <h1 className="font-bold text-dark text-sm tracking-tight leading-tight">BAKSOKU</h1>
             <p className="text-[10px] text-gray-400">Point of Sale & Finance</p>
           </div>
         </div>

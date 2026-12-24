@@ -151,7 +151,7 @@ export const buildRiwayatPdfBytes = ({ data, stats, filterInfo, metodeLabel }) =
   page.rectFill(MARGIN_X, y - 4, CONTENT_W, 4, 1.0, 0.42, 0.42);
   y -= 22;
 
-  page.text('LAPORAN RIWAYAT PENJUALAN - KASIR BAKSOKU', MARGIN_X, y, 14, {
+  page.text('LAPORAN RIWAYAT PENJUALAN - BAKSOKU', MARGIN_X, y, 14, {
     bold: true,
     color: [0.18, 0.2, 0.21],
   });
@@ -216,7 +216,7 @@ export const buildRiwayatPdfBytes = ({ data, stats, filterInfo, metodeLabel }) =
       pages.push(page);
       page = createPageBuilder();
       y = PAGE_H - MARGIN_TOP;
-      page.text('LAPORAN RIWAYAT PENJUALAN - KASIR BAKSOKU (Lanjutan)', MARGIN_X, y - 10, 10, {
+      page.text('LAPORAN RIWAYAT PENJUALAN - BAKSOKU (Lanjutan)', MARGIN_X, y - 10, 10, {
         bold: true,
         color: [0.35, 0.38, 0.44],
       });
@@ -292,7 +292,7 @@ export const buildRiwayatPdfBytes = ({ data, stats, filterInfo, metodeLabel }) =
   pages.forEach((p, idx) => {
     const footerY = 18;
     p.line(MARGIN_X, footerY + 11, MARGIN_X + CONTENT_W, footerY + 11, 0.88, 0.9, 0.93, 0.5);
-    p.text('Kasir Baksoku - Laporan Penjualan', MARGIN_X, footerY, 7.5, { color: [0.5, 0.53, 0.58] });
+    p.text('BAKSOKU - Laporan Penjualan', MARGIN_X, footerY, 7.5, { color: [0.5, 0.53, 0.58] });
     p.text(`Halaman ${idx + 1} dari ${totalPages}`, MARGIN_X, footerY, 7.5, {
       color: [0.5, 0.53, 0.58],
       align: 'right',

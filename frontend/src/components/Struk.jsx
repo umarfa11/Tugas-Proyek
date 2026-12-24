@@ -34,7 +34,7 @@ const Struk = ({ data, onClose }) => {
   const htmlContent = `
     <html>
       <head>
-        <title>Struk - KASIR BAKSOKU</title>
+        <title>Struk - BAKSOKU</title>
         <style>
           @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
           @page { margin: 0; }
@@ -68,7 +68,7 @@ const Struk = ({ data, onClose }) => {
         <div class="content-wrapper">
           <!-- Header -->
           <div class="text-center mb-2">
-            <h1>KASIR BAKSOKU</h1>
+            <h1>BAKSOKU</h1>
             <p style="font-size: 10px;">Sistem Kasir & Antrian Cerdas</p>
             <p style="font-size: 10px;">Jl. Raya Bakso No. 99, Jakarta</p>
           </div>
@@ -207,7 +207,7 @@ const Struk = ({ data, onClose }) => {
           >
             <div className="text-center pb-3 border-b border-dashed border-gray-300">
               <h1 style={{ color: '#0f172a' }} className="font-extrabold text-sm tracking-wide">
-                KASIR BAKSOKU
+                BAKSOKU
               </h1>
               <p style={{ color: '#64748b' }} className="text-[10px] mt-0.5">
                 Sistem Kasir &amp; Antrian Cerdas

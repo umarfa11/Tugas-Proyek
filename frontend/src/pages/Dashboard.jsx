@@ -198,7 +198,7 @@ const Dashboard = () => {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-dark mb-1">Dashboard Overview</h1>
           <p className="text-sm text-gray-500">
-            Ringkasan performa dan aktivitas Kasir Baksoku hari ini
+            Ringkasan performa dan aktivitas BAKSOKU hari ini
           </p>
         </div>
       </div>

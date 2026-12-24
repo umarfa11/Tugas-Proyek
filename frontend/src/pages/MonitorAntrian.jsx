@@ -47,10 +47,10 @@ const MonitorAntrian = () => {
 
     const itemsText = item.detailPesanan?.map(d => `• ${d.produk?.namaProduk} x${d.jumlah}`).join('\n') || '';
     const pesan = `Halo Kak *${item.namaPembeli}*! 👋\n\n` +
-      `Pesanan Anda di *KASIR BAKSOKU* dengan *Nomor Antrean #${item.nomorAntrian}* sudah *SELESAI* dan siap disajikan/diambil! 🍜✨\n\n` +
+      `Pesanan Anda di *BAKSOKU* dengan *Nomor Antrean #${item.nomorAntrian}* sudah *SELESAI* dan siap disajikan/diambil! 🍜✨\n\n` +
       `*Rincian Menu:*\n${itemsText}\n\n` +
       `*Total Bayar:* ${formatRupiah(item.totalHarga)} (Lunas QRIS)\n\n` +
-      `Silakan tunjukkan pesan ini di konter pengambilan. Terima kasih sudah memesan di Kasir Baksoku! 🙏`;
+      `Silakan tunjukkan pesan ini di konter pengambilan. Terima kasih sudah memesan di BAKSOKU! 🙏`;
 
     const url = `https://wa.me/${waNumber}?text=${encodeURIComponent(pesan)}`;
     window.open(url, '_blank');
