@@ -5,7 +5,7 @@ import {
 } from 'recharts';
 import {
   Soup, ShoppingCart, ListOrdered, History, ArrowRight, TrendingUp, DollarSign, Activity, ChevronDown,
-  QrCode, Upload, Trash2, CheckCircle2
+  QrCode, Upload, Trash2, CheckCircle2, Phone
 } from 'lucide-react';
 import useAuthStore from '../store/authStore';
 import Modal from '../components/ui/Modal';
@@ -30,8 +30,10 @@ const Dashboard = () => {
   const [chartFilter, setChartFilter] = useState('tahunan');
   const [rawRiwayat, setRawRiwayat] = useState([]);
 
-  // QRIS Statis states
+  // QRIS Statis & Nomor WA Warung states
   const [qrisImage, setQrisImage] = useState(null);
+  const [noWaToko, setNoWaToko] = useState('');
+  const [noWaInput, setNoWaInput] = useState('');
   const [isQrisModalOpen, setIsQrisModalOpen] = useState(false);
   const [qrisFile, setQrisFile] = useState(null);
   const [qrisPreview, setQrisPreview] = useState(null);
@@ -65,6 +67,7 @@ const Dashboard = () => {
         ]);
 
         setQrisImage(resQris.data?.qrisImage || null);
+        setNoWaToko(resQris.data?.noWaToko || '');
 
         const riwayat = Array.isArray(resRiwayat.data) ? resRiwayat.data : [];
 
@@ -196,6 +199,7 @@ const Dashboard = () => {
   const handleOpenQrisModal = () => {
     setQrisFile(null);
     setQrisPreview(qrisImage ? (qrisImage.startsWith('http') ? qrisImage : `/uploads/${qrisImage}`) : null);
+    setNoWaInput(noWaToko || '');
     setQrisNotice('');
     setIsQrisModalOpen(true);
   };
@@ -213,22 +217,22 @@ const Dashboard = () => {
   };
 
   const handleSaveQris = async () => {
-    if (!qrisFile) {
-      setQrisNotice('Silakan pilih gambar QRIS dari perangkat Anda terlebih dahulu.');
-      return;
-    }
     setIsSavingQris(true);
     setQrisNotice('');
     try {
       const formData = new FormData();
-      formData.append('qrisImage', qrisFile);
+      if (qrisFile) {
+        formData.append('qrisImage', qrisFile);
+      }
+      formData.append('noWaToko', noWaInput.trim());
       const res = await api.put('/auth/qris', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       setQrisImage(res.data.qrisImage);
+      setNoWaToko(res.data.noWaToko || '');
       setIsQrisModalOpen(false);
     } catch (err) {
-      setQrisNotice(err.response?.data?.message || 'Gagal mengupload gambar QRIS');
+      setQrisNotice(err.response?.data?.message || 'Gagal menyimpan pengaturan QRIS & Nomor Warung');
     } finally {
       setIsSavingQris(false);
     }
@@ -279,7 +283,7 @@ const Dashboard = () => {
           onClick={handleOpenQrisModal}
           className="self-start sm:self-auto"
         >
-          {qrisImage ? 'Atur QRIS Toko' : 'Upload QRIS Toko'}
+          Atur QRIS &amp; No. WA
         </Button>
       </div>
 
@@ -513,16 +517,16 @@ const Dashboard = () => {
 
       </div>
 
-      {/* Modal Pengaturan QRIS Statis */}
+      {/* Modal Pengaturan QRIS & Nomor WhatsApp Warung */}
       <Modal
         isOpen={isQrisModalOpen}
         onClose={() => setIsQrisModalOpen(false)}
-        title="Pengaturan QRIS Statis"
+        title="Pengaturan QRIS & Nomor Warung"
         size="sm"
       >
         <div className="space-y-4">
           <p className="text-xs text-gray-500 leading-relaxed">
-            Upload foto/gambar QRIS toko dari galeri HP atau PC. QRIS ini akan otomatis tampil saat pembeli atau kasir memilih pembayaran <strong>QRIS</strong>.
+            Atur gambar <strong>QRIS Statis</strong> dan <strong>Nomor WhatsApp Warung</strong> yang aktif untuk menerima konfirmasi pesanan online &amp; mengirim notifikasi ke pembeli.
           </p>
 
           {qrisNotice && (
@@ -531,16 +535,31 @@ const Dashboard = () => {
             </div>
           )}
 
+          {/* Input Nomor WhatsApp Warung */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-dark flex items-center gap-1.5">
+              <Phone size={13} className="text-emerald-600" />
+              <span>Nomor WhatsApp Warung / Toko</span>
+            </label>
+            <input
+              type="tel"
+              placeholder="Contoh: 085232971811"
+              value={noWaInput}
+              onChange={(e) => setNoWaInput(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm text-dark focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+            />
+          </div>
+
           {/* Pratinjau QRIS */}
           <div className="p-4 rounded-2xl bg-gray-50 dark:bg-slate-800/60 border border-dashed border-gray-200 dark:border-slate-700 flex flex-col items-center justify-center">
             {qrisPreview ? (
               <img
                 src={qrisPreview}
                 alt="Preview QRIS Toko"
-                className="w-52 h-52 object-contain rounded-xl bg-white p-2 border border-gray-200 shadow-xs"
+                className="w-48 h-48 object-contain rounded-xl bg-white p-2 border border-gray-200 shadow-xs"
               />
             ) : (
-              <div className="w-52 h-44 flex flex-col items-center justify-center text-gray-400">
+              <div className="w-48 h-40 flex flex-col items-center justify-center text-gray-400">
                 <QrCode size={48} className="mb-2 text-gray-300" />
                 <span className="text-xs font-semibold">Belum ada gambar QRIS</span>
               </div>
@@ -548,7 +567,7 @@ const Dashboard = () => {
 
             <label className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold cursor-pointer transition-colors">
               <Upload size={14} />
-              <span>{qrisPreview ? 'Pilih Gambar Lain' : 'Pilih dari Galeri / PC'}</span>
+              <span>{qrisPreview ? 'Pilih Gambar Lain' : 'Pilih dari Galeri'}</span>
               <input
                 type="file"
                 accept="image/*"

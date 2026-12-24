@@ -429,9 +429,12 @@ const getQrisToko = async (req, res) => {
   try {
     const setting = await prisma.pengaturanToko.findUnique({
       where: { id: 1 },
-      select: { qrisImage: true }
+      select: { qrisImage: true, noWaToko: true }
     });
-    res.status(200).json({ qrisImage: setting?.qrisImage || null });
+    res.status(200).json({
+      qrisImage: setting?.qrisImage || null,
+      noWaToko: setting?.noWaToko || null
+    });
   } catch (error) {
     console.error('Error getting QRIS image:', error);
     res.status(500).json({ message: 'Internal server error' });
@@ -440,32 +443,48 @@ const getQrisToko = async (req, res) => {
 
 const updateQrisToko = async (req, res) => {
   try {
-    let qrisImage;
+    const current = await prisma.pengaturanToko.findUnique({ where: { id: 1 } });
+    let qrisImage = current?.qrisImage || null;
+    let hasChanges = false;
+
     if (req.file) {
       qrisImage = req.file.path && req.file.path.startsWith('http')
         ? req.file.path
         : req.file.filename;
+      hasChanges = true;
     } else if (req.body.removeImage === 'true') {
       qrisImage = null;
-    } else {
-      return res.status(400).json({ message: 'Silakan pilih file gambar QRIS terlebih dahulu' });
+      hasChanges = true;
+    }
+
+    let noWaToko = current?.noWaToko || null;
+    if (req.body.noWaToko !== undefined) {
+      const cleaned = String(req.body.noWaToko).trim();
+      noWaToko = cleaned || null;
+      hasChanges = true;
+    }
+
+    if (!hasChanges) {
+      return res.status(400).json({ message: 'Tidak ada perubahan yang disimpan' });
     }
 
     const updated = await prisma.pengaturanToko.upsert({
       where: { id: 1 },
-      update: { qrisImage },
+      update: { qrisImage, noWaToko },
       create: {
         id: 1,
         autoJadwal: false,
         jamBuka: '08:00',
         jamTutup: '21:00',
-        qrisImage
+        qrisImage,
+        noWaToko
       }
     });
 
     res.status(200).json({
-      message: qrisImage ? 'Gambar QRIS berhasil disimpan' : 'Gambar QRIS berhasil dihapus',
-      qrisImage: updated.qrisImage
+      message: 'Pengaturan QRIS & Nomor Warung berhasil disimpan',
+      qrisImage: updated.qrisImage,
+      noWaToko: updated.noWaToko
     });
   } catch (error) {
     console.error('Error updating QRIS image:', error);

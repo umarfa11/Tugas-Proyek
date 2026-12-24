@@ -43,6 +43,8 @@ const OrderOnline = () => {
 
   // Payment (QRIS Statis) & Bukti Transfer
   const [qrisImage, setQrisImage] = useState(null);
+  const [storeWaDisplay, setStoreWaDisplay] = useState(ADMIN_WA_DISPLAY);
+  const [storeWaNumber, setStoreWaNumber] = useState(ADMIN_WA_NUMBER);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [paymentError, setPaymentError] = useState('');
@@ -93,7 +95,17 @@ const OrderOnline = () => {
   useEffect(() => {
     fetchProduk();
     api.get('/auth/qris')
-      .then((res) => setQrisImage(res.data?.qrisImage || null))
+      .then((res) => {
+        setQrisImage(res.data?.qrisImage || null);
+        const rawWa = res.data?.noWaToko;
+        if (rawWa) {
+          setStoreWaDisplay(rawWa);
+          let clean = String(rawWa).replace(/\D/g, '');
+          if (clean.startsWith('0')) clean = '62' + clean.slice(1);
+          else if (clean.startsWith('8')) clean = '62' + clean;
+          if (clean) setStoreWaNumber(clean);
+        }
+      })
       .catch(() => {});
 
     const interval = setInterval(() => {
@@ -372,7 +384,7 @@ const OrderOnline = () => {
   const handleShareBuktiTransferWA = (order) => {
     if (!order) return;
     const pesan = buildBuktiTransferMessage(order);
-    const waUrl = `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent(pesan)}`;
+    const waUrl = `https://wa.me/${storeWaNumber}?text=${encodeURIComponent(pesan)}`;
     window.open(waUrl, '_blank', 'noopener,noreferrer');
   };
 
@@ -1040,7 +1052,7 @@ const OrderOnline = () => {
             <p>1. Scan QRIS di atas dengan aplikasi e-wallet / mobile banking.</p>
             <p>2. Transfer tepat: <strong className="text-primary">{formatRupiah(totalHarga)}</strong> dan screenshot bukti transfer.</p>
             <p>3. Upload screenshot bukti transfer di bawah ini (opsional) lalu klik konfirmasi.</p>
-            <p>4. Setelah pesanan masuk, kirim bukti transfer via WhatsApp ke Admin (<strong>{ADMIN_WA_DISPLAY}</strong>).</p>
+            <p>4. Setelah pesanan masuk, kirim bukti transfer via WhatsApp ke Admin (<strong>{storeWaDisplay}</strong>).</p>
           </div>
 
           {/* Upload Screenshot Bukti Transfer */}
@@ -1149,7 +1161,7 @@ const OrderOnline = () => {
               </div>
 
               <p className="text-[11px] leading-relaxed text-emerald-800/90 dark:text-emerald-200/80">
-                Kirimkan screenshot bukti transfer QRIS Anda ke WhatsApp Admin (<strong>{ADMIN_WA_DISPLAY}</strong>) agar pembayaran segera diverifikasi.
+                Kirimkan screenshot bukti transfer QRIS Anda ke WhatsApp Admin (<strong>{storeWaDisplay}</strong>) agar pembayaran segera diverifikasi.
               </p>
 
               {/* Preview atau Pilih Screenshot di Layar Sukses */}
