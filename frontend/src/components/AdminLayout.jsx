@@ -72,9 +72,11 @@ const AdminLayout = ({ children }) => {
           <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
             <ChefHat size={18} />
           </div>
-          <div>
+          <div className="min-w-0">
             <h1 className="font-bold text-dark text-sm tracking-tight leading-tight">BAKSOKU</h1>
-            <p className="text-[10px] text-gray-400">Point of Sale & Finance</p>
+            <p className="text-[11px] text-primary font-semibold truncate">
+              Halo, {user?.role === 'super_admin' ? 'Super Admin' : (user?.nama || 'Kasir')} 👋
+            </p>
           </div>
         </div>
 
