@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
-  Search, ShoppingCart, Plus, Minus, Trash2, User, 
+  Search, ShoppingCart, Plus, Minus, Trash2, User, UserCircle2,
   Soup, ArrowRight, CheckCircle2,
   Utensils, Coffee, CakeSlice, MoreHorizontal, ChefHat,
   Phone, Sparkles, Clock, AlertCircle, MessageCircle,
@@ -418,7 +418,7 @@ const OrderOnline = () => {
       {/* ===== Header Bar (Responsive & Lega di HP/Tablet/Desktop) ===== */}
       <header className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-gray-100 dark:border-slate-800 sticky top-0 z-30 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          {/* Logo & Title */}
+          {/* Baris Atas (Mobile) / Kiri (Desktop): Logo + Title, dan di Mobile: Theme + Keluar */}
           <div className="flex items-center justify-between gap-3 min-w-0">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-rose-500 flex items-center justify-center text-white shadow-xs shrink-0">
@@ -435,70 +435,77 @@ const OrderOnline = () => {
               </div>
             </div>
 
-            {/* Keluar Button on Mobile top-right for clean balance */}
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="sm:hidden h-9 px-3 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 border border-red-200/60 dark:border-red-500/20 flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer shrink-0"
-              title="Keluar ke Halaman Awal"
-            >
-              <LogOut size={15} />
-              <span>Keluar</span>
-            </button>
+            {/* Mobile Top-Right: Theme Toggle & Keluar (Ikon Pintu Keluar) */}
+            <div className="flex sm:hidden items-center gap-2 shrink-0">
+              <ThemeToggle variant="compact" />
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="h-9 w-9 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 border border-red-200/60 dark:border-red-500/20 flex items-center justify-center transition-all cursor-pointer shrink-0"
+                title="Keluar ke Halaman Awal"
+                aria-label="Keluar"
+              >
+                <LogOut size={17} />
+              </button>
+            </div>
           </div>
 
-          {/* Customer Profile & Cart Button & Theme Toggle */}
+          {/* Baris Bawah (Mobile: Keranjang Kiri, Profile Kanan) / Kanan (Tablet & Desktop) */}
           <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 w-full sm:w-auto">
-            <ThemeToggle variant="compact" />
+            {/* Cart Trigger (Di Mobile di kiri, di Tablet di kanan) */}
+            <button 
+              onClick={() => setIsCartMobileOpen(true)}
+              className="lg:hidden h-9 sm:h-10 w-9 sm:w-10 rounded-xl bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 text-dark flex items-center justify-center relative transition-all cursor-pointer shadow-2xs shrink-0"
+              aria-label="Buka Keranjang"
+              title="Keranjang Pesanan"
+            >
+              <ShoppingCart size={18} />
+              {totalItemCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-primary text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-xs">
+                  {totalItemCount}
+                </span>
+              )}
+            </button>
 
             <div className="flex items-center gap-2 shrink-0">
+              {/* Profile / Data Pemesan (Ikon Profil) */}
               {customerName ? (
                 <button 
                   onClick={handleOpenIdentityModal}
-                  className="h-9 sm:h-10 px-3 bg-gray-50 hover:bg-gray-100 rounded-xl border border-gray-200 flex items-center gap-2 text-xs font-bold text-dark transition-all cursor-pointer shadow-2xs"
-                  title="Ubah data pemesan"
+                  className="h-9 sm:h-10 px-2.5 sm:px-3 bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-xl border border-gray-200 dark:border-slate-700 flex items-center gap-2 text-xs font-bold text-dark transition-all cursor-pointer shadow-2xs"
+                  title={`Pemesan: ${customerName} (klik untuk ubah)`}
                 >
-                  <div className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center font-black text-xs shrink-0">
+                  <div className="w-6 h-6 rounded-full bg-primary/15 text-primary flex items-center justify-center font-black text-xs shrink-0">
                     {customerName.charAt(0).toUpperCase()}
                   </div>
-                  <span className="max-w-[90px] sm:max-w-[120px] truncate text-xs">
+                  <span className="hidden sm:inline max-w-[120px] truncate text-xs">
                     {customerName}
                   </span>
                 </button>
               ) : (
                 <button 
                   onClick={handleOpenIdentityModal}
-                  className="h-9 sm:h-10 px-3 sm:px-4 bg-primary text-white rounded-xl text-xs font-bold shadow-xs hover:bg-primary/90 transition-all cursor-pointer flex items-center gap-1.5"
+                  className="h-9 sm:h-10 w-9 sm:w-10 rounded-xl bg-primary/10 hover:bg-primary text-primary hover:text-white border border-primary/20 flex items-center justify-center transition-all cursor-pointer shadow-2xs relative"
+                  title="Isi Data Pemesan"
+                  aria-label="Isi Data Pemesan"
                 >
-                  <User size={14} />
-                  <span>Data Pemesan</span>
+                  <UserCircle2 size={20} />
                 </button>
               )}
 
-              {/* Cart Trigger Mobile */}
-              <button 
-                onClick={() => setIsCartMobileOpen(true)}
-                className="lg:hidden h-9 sm:h-10 w-9 sm:w-10 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-dark flex items-center justify-center relative transition-all cursor-pointer shadow-2xs shrink-0"
-                aria-label="Buka Keranjang"
-              >
-                <ShoppingCart size={18} />
-                {totalItemCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-primary text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-xs">
-                    {totalItemCount}
-                  </span>
-                )}
-              </button>
-
-              {/* Keluar Button (Tablet & Desktop) */}
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="hidden sm:flex h-10 px-3 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 border border-transparent hover:border-red-200 dark:hover:border-red-500/20 items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer shrink-0"
-                title="Keluar ke Halaman Awal"
-              >
-                <LogOut size={16} />
-                <span>Keluar</span>
-              </button>
+              {/* Theme Toggle & Keluar (Tablet & Desktop) */}
+              <div className="hidden sm:flex items-center gap-2 shrink-0">
+                <ThemeToggle variant="compact" />
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="h-10 w-10 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 border border-transparent hover:border-red-200 dark:hover:border-red-500/20 flex items-center justify-center transition-all cursor-pointer shrink-0"
+                  title="Keluar ke Halaman Awal"
+                  aria-label="Keluar"
+                >
+                  <LogOut size={18} />
+                </button>
+              </div>
             </div>
           </div>
         </div>
