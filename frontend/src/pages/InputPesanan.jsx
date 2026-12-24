@@ -26,6 +26,9 @@ const InputPesanan = () => {
   const [namaPembeli, setNamaPembeli] = useState(() => {
     return localStorage.getItem('bakso_draft_name') || '';
   });
+  const [catatan, setCatatan] = useState(() => {
+    return localStorage.getItem('bakso_draft_catatan') || '';
+  });
 
   // Save drafts when they change
   useEffect(() => {
@@ -35,6 +38,10 @@ const InputPesanan = () => {
   useEffect(() => {
     localStorage.setItem('bakso_draft_name', namaPembeli);
   }, [namaPembeli]);
+
+  useEffect(() => {
+    localStorage.setItem('bakso_draft_catatan', catatan);
+  }, [catatan]);
 
   // Payment
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
@@ -153,6 +160,7 @@ const InputPesanan = () => {
     try {
       const payload = {
         namaPembeli: namaPembeli.trim(),
+        catatan: catatan.trim() || undefined,
         items: cart.map(item => ({ produkId: item.produkId, jumlah: item.jumlah })),
         metodeBayar,
         nominalDiterima: metodeBayar === 'tunai' ? Number(nominalDiterima) : totalHarga,
@@ -170,8 +178,10 @@ const InputPesanan = () => {
       // Reset
       setCart([]);
       setNamaPembeli('');
+      setCatatan('');
       localStorage.removeItem('bakso_draft_cart');
       localStorage.removeItem('bakso_draft_name');
+      localStorage.removeItem('bakso_draft_catatan');
       // Refresh product list for updated stock
       const updatedProduk = await api.get('/produk');
       setProdukList(updatedProduk.data);
@@ -443,6 +453,18 @@ const InputPesanan = () => {
 
         {/* Cart Footer */}
         <div className="border-t border-gray-100 p-4 bg-white">
+          <div className="mb-3">
+            <label className="block text-[11px] font-semibold text-gray-500 mb-1">
+              Catatan Pesanan <span className="font-normal text-gray-400">(opsional)</span>
+            </label>
+            <textarea
+              rows={2}
+              value={catatan}
+              onChange={(e) => setCatatan(e.target.value)}
+              placeholder="Contoh: Tidak pakai seledri, sambal dipisah..."
+              className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50/70 dark:bg-slate-800/60 text-dark focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none"
+            />
+          </div>
           <div className="flex justify-between items-center mb-3">
             <div>
               <span className="text-gray-500 text-xs font-medium block">Total Bayar</span>
@@ -456,6 +478,7 @@ const InputPesanan = () => {
               onClick={() => {
                 setCart([]);
                 setNamaPembeli('');
+                setCatatan('');
                 setIsCartMobileOpen(false);
               }}
               className="px-3.5 py-2.5 rounded-xl font-bold text-sm border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 dark:hover:bg-rose-500/10 dark:hover:text-rose-400 dark:hover:border-rose-500/30 transition-all duration-200 cursor-pointer"

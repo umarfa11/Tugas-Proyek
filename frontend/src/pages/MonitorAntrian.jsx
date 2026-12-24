@@ -267,6 +267,17 @@ const MonitorAntrian = () => {
                     ))}
                   </div>
 
+                  {item.catatan && (
+                    <div className="mt-3 px-3.5 py-2.5 bg-amber-50/80 dark:bg-amber-500/10 rounded-xl border border-amber-200/80 dark:border-amber-500/30">
+                      <span className="text-[10px] text-amber-700 dark:text-amber-400 font-bold uppercase tracking-wider block mb-0.5">
+                        Catatan Pesanan
+                      </span>
+                      <p className="text-xs sm:text-sm text-gray-800 dark:text-slate-200 whitespace-pre-line">
+                        {item.catatan}
+                      </p>
+                    </div>
+                  )}
+
                   {/* TOTAL TAGIHAN & STATUS PEMBAYARAN */}
                   <div className="mt-3 flex items-center justify-between px-3.5 py-2.5 bg-gray-50 rounded-xl border border-gray-200/80">
                     <div>

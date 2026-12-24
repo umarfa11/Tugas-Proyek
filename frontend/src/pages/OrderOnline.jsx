@@ -37,6 +37,7 @@ const OrderOnline = () => {
     const saved = localStorage.getItem('bakso_online_cart');
     return saved ? JSON.parse(saved) : [];
   });
+  const [catatan, setCatatan] = useState(() => localStorage.getItem('bakso_online_catatan') || '');
 
   // Mobile Drawer
   const [isCartMobileOpen, setIsCartMobileOpen] = useState(false);
@@ -127,6 +128,10 @@ const OrderOnline = () => {
   useEffect(() => {
     localStorage.setItem('bakso_online_cart', JSON.stringify(cart));
   }, [cart]);
+
+  useEffect(() => {
+    localStorage.setItem('bakso_online_catatan', catatan);
+  }, [catatan]);
 
   // Formatters
   const formatRupiah = (num) =>
@@ -320,6 +325,7 @@ const OrderOnline = () => {
       const payload = {
         namaPembeli: customerName,
         nomorHp: customerPhone,
+        catatan: catatan.trim() || undefined,
         items: cart.map(item => ({ produkId: item.produkId, jumlah: item.jumlah }))
       };
 
@@ -334,7 +340,9 @@ const OrderOnline = () => {
       
       // Clear cart
       setCart([]);
+      setCatatan('');
       localStorage.removeItem('bakso_online_cart');
+      localStorage.removeItem('bakso_online_catatan');
 
       // Refresh products for latest stock
       fetchProduk();
@@ -374,6 +382,7 @@ const OrderOnline = () => {
       `*No. WA Pemesan:* ${order.nomorHp || customerPhone || '-'}\n` +
       `*Waktu Pesan:* ${waktu}\n\n` +
       `*Rincian Pesanan:*\n${itemsText}\n\n` +
+      (order.catatan ? `*Catatan:* ${order.catatan}\n\n` : '') +
       `*Total Bayar:* ${formatRupiah(order.totalHarga)} (QRIS)\n\n` +
       buktiSection +
       `Mohon dikonfirmasi ya Kak. Terima kasih! 🙏`
@@ -783,6 +792,19 @@ const OrderOnline = () => {
                 </button>
               </div>
 
+              <div className="mb-3">
+                <label className="block text-[11px] font-semibold text-gray-500 mb-1">
+                  Catatan Pesanan <span className="font-normal text-gray-400">(opsional)</span>
+                </label>
+                <textarea
+                  rows={2}
+                  value={catatan}
+                  onChange={(e) => setCatatan(e.target.value)}
+                  placeholder="Contoh: Tidak pakai seledri, sambal dipisah..."
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50/70 dark:bg-slate-800/60 text-dark focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none"
+                />
+              </div>
+
               <div className="flex justify-between items-center mb-3.5">
                 <div>
                   <span className="text-xs text-gray-400 block">Total Bayar:</span>
@@ -797,6 +819,7 @@ const OrderOnline = () => {
                     type="button"
                     onClick={() => {
                       setCart([]);
+                      setCatatan('');
                       setIsCartMobileOpen(false);
                     }}
                     className="px-3.5 py-3 rounded-2xl font-bold text-sm border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 dark:hover:bg-rose-500/10 dark:hover:text-rose-400 dark:hover:border-rose-500/30 transition-all cursor-pointer"
@@ -880,6 +903,19 @@ const OrderOnline = () => {
             </button>
           </div>
 
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-500 mb-1">
+              Catatan Pesanan <span className="font-normal text-gray-400">(opsional)</span>
+            </label>
+            <textarea
+              rows={2}
+              value={catatan}
+              onChange={(e) => setCatatan(e.target.value)}
+              placeholder="Contoh: Tidak pakai seledri, sambal dipisah..."
+              className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50/70 dark:bg-slate-800/60 text-dark focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none"
+            />
+          </div>
+
           <div className="flex justify-between items-center pt-2 gap-2">
             <div>
               <span className="text-[10px] text-gray-400 block uppercase font-bold">Total Bayar:</span>
@@ -890,6 +926,7 @@ const OrderOnline = () => {
                 type="button"
                 onClick={() => {
                   setCart([]);
+                  setCatatan('');
                   setIsCartMobileOpen(false);
                 }}
                 className="px-3.5 py-2.5 rounded-xl font-bold text-xs border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400 cursor-pointer"

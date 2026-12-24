@@ -3,7 +3,7 @@ const upload = require('../middlewares/uploadMiddleware');
 
 const createPesanan = async (req, res) => {
   try {
-    const { namaPembeli, items, metodeBayar, nominalDiterima } = req.body;
+    const { namaPembeli, items, metodeBayar, nominalDiterima, catatan } = req.body;
     const userId = req.user.id; // from auth middleware
 
     if (!namaPembeli || !items || items.length === 0 || !metodeBayar) {
@@ -75,6 +75,7 @@ const createPesanan = async (req, res) => {
         data: {
           nomorAntrian,
           namaPembeli,
+          catatan: catatan ? String(catatan).trim() || null : null,
           userId,
           totalHarga: numTotal,
           statusPesanan: 'diproses',
@@ -187,7 +188,7 @@ const selesaikanPesanan = async (req, res) => {
 
 const createPesananOnline = async (req, res) => {
   try {
-    const { namaPembeli, nomorHp, items } = req.body;
+    const { namaPembeli, nomorHp, items, catatan } = req.body;
 
     if (!namaPembeli || !nomorHp || !items || !Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ message: 'Nama, nomor WhatsApp, dan menu pesanan wajib diisi' });
@@ -265,6 +266,7 @@ const createPesananOnline = async (req, res) => {
           namaPembeli,
           nomorHp: String(nomorHp).trim(),
           tipePesanan: 'online',
+          catatan: catatan ? String(catatan).trim() || null : null,
           totalHarga: Number(totalHarga),
           statusPesanan: 'diproses',
           detailPesanan: {

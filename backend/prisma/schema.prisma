@@ -63,6 +63,7 @@ model Pesanan {
   namaPembeli   String         @map("nama_pembeli") @db.VarChar(100)
   nomorHp       String?        @map("nomor_hp") @db.VarChar(20)
   tipePesanan   String?        @default("offline") @map("tipe_pesanan") @db.VarChar(20)
+  catatan       String?        @db.Text
   userId        Int?           @map("user_id")
   totalHarga    Decimal        @map("total_harga") @db.Decimal(10, 2)
   statusPesanan StatusPesanan  @map("status_pesanan")
