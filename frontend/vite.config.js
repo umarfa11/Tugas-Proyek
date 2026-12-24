@@ -10,9 +10,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
       manifest: {
-        name: 'Kasir Baksoku POS',
-        short_name: 'Baksoku POS',
-        description: 'Aplikasi Kasir, Manajemen Pesanan & Laporan Keuangan Baksoku',
+        name: 'BAKSOKU',
+        short_name: 'BAKSOKU',
+        description: 'Aplikasi Pemesanan Online, Kasir POS & Antrian BAKSOKU',
         theme_color: '#FF6B6B',
         background_color: '#ffffff',
         display: 'standalone',

@@ -75,7 +75,7 @@ const PWAInstallBanner = () => {
             </div>
             <h4 className="font-bold text-dark text-base">Aplikasi Berhasil Dipasang!</h4>
             <p className="text-xs text-gray-500">
-              Kasir Baksoku sekarang siap dibuka langsung dari layar utama atau desktop Anda.
+              BAKSOKU sekarang siap dibuka langsung dari layar utama atau desktop Anda.
             </p>
           </div>
         ) : (
@@ -84,16 +84,16 @@ const PWAInstallBanner = () => {
             <div className="flex items-start gap-3.5 pr-6">
               <img
                 src="/pwa-192x192.png"
-                alt="Kasir Baksoku"
+                alt="BAKSOKU"
                 className="w-12 h-12 rounded-2xl object-cover shadow-md border border-gray-100 shrink-0"
               />
               <div className="min-w-0">
                 <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold tracking-wide uppercase mb-0.5">
                   <Sparkles size={11} />
-                  <span>Aplikasi Kasir Siap Pasang</span>
+                  <span>Aplikasi Siap Pasang</span>
                 </div>
                 <h3 className="font-extrabold text-dark text-base tracking-tight leading-snug">
-                  Pasang Kasir Baksoku
+                  Pasang BAKSOKU
                 </h3>
                 <p className="text-xs text-gray-400">
                   Instal di HP atau Komputer Anda untuk akses instan

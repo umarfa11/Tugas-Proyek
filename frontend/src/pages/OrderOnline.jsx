@@ -351,7 +351,7 @@ const OrderOnline = () => {
       : `Berikut saya lampirkan foto/screenshot bukti transfer pembayarannya.\n\n`;
 
     return (
-      `Halo Admin *KASIR BAKSOKU*! 👋\n\n` +
+      `Halo Admin *BAKSOKU*! 👋\n\n` +
       `Saya sudah selesai membayar *Order Online (QRIS)* berikut:\n\n` +
       `*No. Antrean:* #${order.nomorAntrian}\n` +
       `*Nama Pemesan:* ${order.namaPembeli}\n` +
@@ -415,98 +415,81 @@ const OrderOnline = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 text-dark flex flex-col font-sans pb-28 lg:pb-8">
-      {/* ===== Header Bar (Responsive & Lega di HP/Tablet/Desktop) ===== */}
+      {/* ===== Header Bar (Opsi 1: Baris Atas Brand, Baris Bawah 4 Tombol Simetris) ===== */}
       <header className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-gray-100 dark:border-slate-800 sticky top-0 z-30 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          {/* Baris Atas (Mobile) / Kiri (Desktop): Logo + Title, dan di Mobile: Theme + Keluar */}
-          <div className="flex items-center justify-between gap-3 min-w-0">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-rose-500 flex items-center justify-center text-white shadow-xs shrink-0">
-                <ChefHat size={22} />
-              </div>
-              <div className="min-w-0 flex flex-col justify-center">
-                <h1 className="font-extrabold text-dark text-base tracking-tight leading-tight">
-                  KASIR BAKSOKU
-                </h1>
-                <span className="text-xs font-bold text-primary flex items-center gap-1.5 mt-0.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-                  Order Online
-                </span>
-              </div>
+          {/* Baris 1: Logo & Nama Brand BAKSOKU */}
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-rose-500 flex items-center justify-center text-white shadow-xs shrink-0">
+              <ChefHat size={22} />
             </div>
-
-            {/* Mobile Top-Right: Theme Toggle & Keluar (Ikon Pintu Keluar) */}
-            <div className="flex sm:hidden items-center gap-2 shrink-0">
-              <ThemeToggle variant="compact" />
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="h-9 w-9 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 border border-red-200/60 dark:border-red-500/20 flex items-center justify-center transition-all cursor-pointer shrink-0"
-                title="Keluar ke Halaman Awal"
-                aria-label="Keluar"
-              >
-                <LogOut size={17} />
-              </button>
+            <div className="min-w-0 flex flex-col justify-center">
+              <h1 className="font-extrabold text-dark text-base sm:text-lg tracking-tight leading-tight">
+                BAKSOKU
+              </h1>
+              <span className="text-xs font-bold text-primary flex items-center gap-1.5 mt-0.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                Order Online
+              </span>
             </div>
           </div>
 
-          {/* Baris Bawah (Mobile: Keranjang Kiri, Profile Kanan) / Kanan (Tablet & Desktop) */}
-          <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 w-full sm:w-auto">
-            {/* Cart Trigger (Di Mobile di kiri, di Tablet di kanan) */}
-            <button 
+          {/* Baris 2 (Mobile): 4 Tombol Sejajar Rata (grid-cols-4) | Desktop: Sejajar di Kanan */}
+          <div className="grid grid-cols-4 sm:flex items-center gap-2 w-full sm:w-auto shrink-0">
+            {/* 1. Keranjang */}
+            <button
               onClick={() => setIsCartMobileOpen(true)}
-              className="lg:hidden h-9 sm:h-10 w-9 sm:w-10 rounded-xl bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 text-dark flex items-center justify-center relative transition-all cursor-pointer shadow-2xs shrink-0"
+              className="lg:hidden h-10 w-full sm:w-10 rounded-xl bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 text-dark flex items-center justify-center relative transition-all cursor-pointer shadow-2xs"
               aria-label="Buka Keranjang"
               title="Keranjang Pesanan"
             >
               <ShoppingCart size={18} />
               {totalItemCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-primary text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-xs">
+                <span className="absolute -top-1.5 -right-1 min-w-[18px] h-[18px] px-1 bg-primary text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-xs">
                   {totalItemCount}
                 </span>
               )}
             </button>
 
-            <div className="flex items-center gap-2 shrink-0">
-              {/* Profile / Data Pemesan (Ikon Profil) */}
-              {customerName ? (
-                <button 
-                  onClick={handleOpenIdentityModal}
-                  className="h-9 sm:h-10 px-2.5 sm:px-3 bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-xl border border-gray-200 dark:border-slate-700 flex items-center gap-2 text-xs font-bold text-dark transition-all cursor-pointer shadow-2xs"
-                  title={`Pemesan: ${customerName} (klik untuk ubah)`}
-                >
-                  <div className="w-6 h-6 rounded-full bg-primary/15 text-primary flex items-center justify-center font-black text-xs shrink-0">
-                    {customerName.charAt(0).toUpperCase()}
-                  </div>
-                  <span className="hidden sm:inline max-w-[120px] truncate text-xs">
-                    {customerName}
-                  </span>
-                </button>
-              ) : (
-                <button 
-                  onClick={handleOpenIdentityModal}
-                  className="h-9 sm:h-10 w-9 sm:w-10 rounded-xl bg-primary/10 hover:bg-primary text-primary hover:text-white border border-primary/20 flex items-center justify-center transition-all cursor-pointer shadow-2xs relative"
-                  title="Isi Data Pemesan"
-                  aria-label="Isi Data Pemesan"
-                >
-                  <UserCircle2 size={20} />
-                </button>
-              )}
+            {/* Placeholder pada lg agar grid/flex tetap rapi, tombol keranjang hanya di < lg */}
+            {/* 2. Profil / Data Pemesan */}
+            {customerName ? (
+              <button
+                onClick={handleOpenIdentityModal}
+                className="h-10 w-full sm:w-auto sm:px-3 bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-xl border border-gray-200 dark:border-slate-700 flex items-center justify-center gap-2 text-xs font-bold text-dark transition-all cursor-pointer shadow-2xs"
+                title={`Pemesan: ${customerName} (klik untuk ubah)`}
+              >
+                <div className="w-6 h-6 rounded-full bg-primary/15 text-primary flex items-center justify-center font-black text-xs shrink-0">
+                  {customerName.charAt(0).toUpperCase()}
+                </div>
+                <span className="hidden sm:inline max-w-[120px] truncate text-xs">
+                  {customerName}
+                </span>
+              </button>
+            ) : (
+              <button
+                onClick={handleOpenIdentityModal}
+                className="h-10 w-full sm:w-10 rounded-xl bg-primary/10 hover:bg-primary text-primary hover:text-white border border-primary/20 flex items-center justify-center transition-all cursor-pointer shadow-2xs"
+                title="Isi Data Pemesan"
+                aria-label="Isi Data Pemesan"
+              >
+                <UserCircle2 size={20} />
+              </button>
+            )}
 
-              {/* Theme Toggle & Keluar (Tablet & Desktop) */}
-              <div className="hidden sm:flex items-center gap-2 shrink-0">
-                <ThemeToggle variant="compact" />
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="h-10 w-10 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 border border-transparent hover:border-red-200 dark:hover:border-red-500/20 flex items-center justify-center transition-all cursor-pointer shrink-0"
-                  title="Keluar ke Halaman Awal"
-                  aria-label="Keluar"
-                >
-                  <LogOut size={18} />
-                </button>
-              </div>
-            </div>
+            {/* 3. Tombol Tema (Dropdown Ikon) */}
+            <ThemeToggle variant="compact" className="w-full sm:w-auto" />
+
+            {/* 4. Tombol Keluar (Ikon Pintu Keluar) */}
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="h-10 w-full sm:w-10 rounded-xl text-red-500 bg-gray-50 dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-500/10 border border-gray-200 dark:border-slate-700 hover:border-red-200 dark:hover:border-red-500/20 flex items-center justify-center transition-all cursor-pointer shadow-2xs"
+              title="Keluar ke Halaman Awal"
+              aria-label="Keluar"
+            >
+              <LogOut size={18} />
+            </button>
           </div>
         </div>
       </header>
@@ -1028,7 +1011,7 @@ const OrderOnline = () => {
                 <rect x="56" y="70" width="16" height="8" fill="#0F172A" />
                 <rect x="76" y="76" width="12" height="12" fill="#0F172A" />
               </svg>
-              <span className="text-[10px] font-bold text-dark mt-0.5">KASIR BAKSOKU</span>
+              <span className="text-[10px] font-bold text-dark mt-0.5">BAKSOKU</span>
               <span className="text-[8px] text-gray-400">NMID: ID102003920192</span>
             </div>
 

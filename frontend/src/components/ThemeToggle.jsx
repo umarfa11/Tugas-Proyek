@@ -34,7 +34,7 @@ const ThemeToggle = ({ variant = 'compact', className = '' }) => {
         onClick={() => setIsOpen((prev) => !prev)}
         aria-label={`Tema: ${activeOption.label}`}
         title={`Tema: ${activeOption.label}`}
-        className="h-9 sm:h-10 px-2.5 bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 rounded-xl flex items-center justify-center gap-1.5 text-dark dark:text-slate-100 transition-all cursor-pointer shadow-2xs"
+        className="w-full h-10 px-2.5 bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 rounded-xl flex items-center justify-center gap-1.5 text-dark dark:text-slate-100 transition-all cursor-pointer shadow-2xs"
       >
         <ActiveIcon size={16} className="text-primary shrink-0" />
         <ChevronDown
