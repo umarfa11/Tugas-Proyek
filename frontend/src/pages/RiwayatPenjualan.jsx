@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { 
   History, Search, Calendar, Filter, ChevronDown, ChevronUp,
-  User, Clock, Banknote, QrCode, Soup, Printer, Eye, EyeOff, CheckCircle2, Download, FileText
+  User, Clock, Banknote, QrCode, Soup, Printer, Eye, EyeOff, CheckCircle2, Download, FileText,
+  XCircle, AlertTriangle
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import Input from '../components/ui/Input';
@@ -100,9 +101,11 @@ const RiwayatPenjualan = () => {
   const [filterMetode, setFilterMetode] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Struk modal
+  // Struk & Cancel modal
   const [isRekapStrukOpen, setIsRekapStrukOpen] = useState(false);
   const [reprintStrukData, setReprintStrukData] = useState(null);
+  const [cancelingTrx, setCancelingTrx] = useState(null);
+  const [isCancelingTrx, setIsCancelingTrx] = useState(false);
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -528,20 +531,31 @@ const RiwayatPenjualan = () => {
                           </div>
                         ))}
                       </div>
-                      <div className="border-t border-gray-200 mt-3 pt-3 flex items-center justify-between gap-3">
+                      <div className="border-t border-gray-200 mt-3 pt-3 flex items-center justify-between gap-3 flex-wrap">
                         <div className="text-sm font-bold flex items-center gap-2">
                           <span>Total:</span>
                           <span className="text-primary">{formatRupiah(detailData.totalHarga)}</span>
                         </div>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          icon={Printer}
-                          onClick={() => setReprintStrukData(detailData)}
-                          className="text-xs"
-                        >
-                          Cetak Ulang Struk
-                        </Button>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            icon={XCircle}
+                            onClick={() => setCancelingTrx(detailData)}
+                            className="text-xs text-rose-600 border-rose-200 hover:bg-rose-50 dark:text-rose-400 dark:border-rose-500/30 dark:hover:bg-rose-500/10"
+                          >
+                            Batalkan Transaksi
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            icon={Printer}
+                            onClick={() => setReprintStrukData(detailData)}
+                            className="text-xs"
+                          >
+                            Cetak Ulang Struk
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -602,6 +616,62 @@ const RiwayatPenjualan = () => {
             onClose={() => setReprintStrukData(null)}
           />
         )}
+      </Modal>
+
+      {/* Modal Konfirmasi Batalkan Transaksi */}
+      <Modal
+        isOpen={!!cancelingTrx}
+        onClose={() => !isCancelingTrx && setCancelingTrx(null)}
+        title="Batalkan Transaksi?"
+        size="sm"
+      >
+        <div className="text-center py-2">
+          <div className="mx-auto w-14 h-14 rounded-full bg-rose-50 dark:bg-rose-500/15 flex items-center justify-center mb-4">
+            <AlertTriangle size={28} className="text-rose-600 dark:text-rose-400" />
+          </div>
+          <p className="text-dark font-bold text-base mb-1">
+            Antrian #{cancelingTrx?.nomorAntrian} — {cancelingTrx?.namaPembeli || 'Pelanggan'}
+          </p>
+          <p className="text-gray-500 text-xs leading-relaxed mb-6">
+            Transaksi senilai <strong>{formatRupiah(cancelingTrx?.totalHarga || 0)}</strong> akan dihapus dari riwayat &amp; omzet penjualan, dan <strong>stok produk akan otomatis dikembalikan</strong>.
+          </p>
+          <div className="flex gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              className="flex-1"
+              disabled={isCancelingTrx}
+              onClick={() => setCancelingTrx(null)}
+            >
+              Kembali
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              className="flex-1 !bg-rose-600 hover:!bg-rose-700"
+              isLoading={isCancelingTrx}
+              onClick={async () => {
+                if (!cancelingTrx) return;
+                setIsCancelingTrx(true);
+                try {
+                  await api.delete(`/pesanan/${cancelingTrx.id}/batal`);
+                  setRiwayat((prev) => prev.filter((r) => r.id !== cancelingTrx.id));
+                  if (expandedId === cancelingTrx.id) {
+                    setExpandedId(null);
+                    setDetailData(null);
+                  }
+                  setCancelingTrx(null);
+                } catch (err) {
+                  alert(err.response?.data?.message || 'Gagal membatalkan transaksi');
+                } finally {
+                  setIsCancelingTrx(false);
+                }
+              }}
+            >
+              Ya, Batalkan
+            </Button>
+          </div>
+        </div>
       </Modal>
     </div>
   );

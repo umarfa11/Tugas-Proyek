@@ -376,8 +376,8 @@ const batalkanPesanan = async (req, res) => {
       return res.status(404).json({ message: 'Pesanan tidak ditemukan' });
     }
 
-    if (pesanan.statusPesanan === 'selesai') {
-      return res.status(400).json({ message: 'Pesanan yang sudah selesai tidak dapat dibatalkan' });
+    if (pesanan.statusPesanan === 'selesai' && req.user?.role !== 'super_admin') {
+      return res.status(403).json({ message: 'Hanya Super Admin yang dapat membatalkan pesanan yang sudah selesai' });
     }
 
     await prisma.$transaction(async (tx) => {
