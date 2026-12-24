@@ -415,77 +415,91 @@ const OrderOnline = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 text-dark flex flex-col font-sans pb-28 lg:pb-8">
-      {/* ===== Header Bar (Perfect Alignment & Uniform Height) ===== */}
+      {/* ===== Header Bar (Responsive & Lega di HP/Tablet/Desktop) ===== */}
       <header className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-gray-100 dark:border-slate-800 sticky top-0 z-30 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           {/* Logo & Title */}
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-rose-500 flex items-center justify-center text-white shadow-xs shrink-0">
-              <ChefHat size={22} />
-            </div>
-            <div className="min-w-0 flex flex-col justify-center">
-              <h1 className="font-extrabold text-dark text-sm sm:text-base tracking-tight truncate leading-tight">
-                KASIR BAKSOKU
-              </h1>
-              <span className="text-[10px] sm:text-xs font-bold text-primary flex items-center gap-1 mt-0.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-                Order Online
-              </span>
-            </div>
-          </div>
-
-          {/* Customer Profile & Cart Button & Theme Toggle (Uniform Height h-10) */}
-          <div className="flex items-center gap-2 shrink-0">
-            <ThemeToggle variant="compact" />
-
-            {customerName ? (
-              <button 
-                onClick={handleOpenIdentityModal}
-                className="h-10 px-3 bg-gray-50 hover:bg-gray-100 rounded-xl border border-gray-200 flex items-center gap-2 text-xs font-bold text-dark transition-all cursor-pointer shadow-2xs"
-                title="Ubah data pemesan"
-              >
-                <div className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center font-black text-xs shrink-0">
-                  {customerName.charAt(0).toUpperCase()}
-                </div>
-                <span className="max-w-[70px] sm:max-w-[120px] truncate text-xs">
-                  {customerName}
+          <div className="flex items-center justify-between gap-3 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-rose-500 flex items-center justify-center text-white shadow-xs shrink-0">
+                <ChefHat size={22} />
+              </div>
+              <div className="min-w-0 flex flex-col justify-center">
+                <h1 className="font-extrabold text-dark text-base tracking-tight leading-tight">
+                  KASIR BAKSOKU
+                </h1>
+                <span className="text-xs font-bold text-primary flex items-center gap-1.5 mt-0.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                  Order Online
                 </span>
-              </button>
-            ) : (
-              <button 
-                onClick={handleOpenIdentityModal}
-                className="h-10 px-3 sm:px-4 bg-primary text-white rounded-xl text-xs font-bold shadow-xs hover:bg-primary/90 transition-all cursor-pointer flex items-center gap-1.5"
-              >
-                <User size={14} />
-                <span className="hidden sm:inline">Data Pemesan</span>
-                <span className="sm:hidden">Masuk</span>
-              </button>
-            )}
+              </div>
+            </div>
 
-            {/* Cart Trigger Mobile (Uniform h-10 w-10) */}
-            <button 
-              onClick={() => setIsCartMobileOpen(true)}
-              className="lg:hidden h-10 w-10 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-dark flex items-center justify-center relative transition-all cursor-pointer shadow-2xs shrink-0"
-              aria-label="Buka Keranjang"
-            >
-              <ShoppingCart size={18} />
-              {totalItemCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-primary text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-xs">
-                  {totalItemCount}
-                </span>
-              )}
-            </button>
-
-            {/* Keluar Button (Sama seperti Sistem Kasir) */}
+            {/* Keluar Button on Mobile top-right for clean balance */}
             <button
               type="button"
               onClick={handleLogout}
-              className="h-10 px-3 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 border border-transparent hover:border-red-200 dark:hover:border-red-500/20 flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer shrink-0"
+              className="sm:hidden h-9 px-3 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 border border-red-200/60 dark:border-red-500/20 flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer shrink-0"
               title="Keluar ke Halaman Awal"
             >
-              <LogOut size={16} />
-              <span className="hidden sm:inline">Keluar</span>
+              <LogOut size={15} />
+              <span>Keluar</span>
             </button>
+          </div>
+
+          {/* Customer Profile & Cart Button & Theme Toggle */}
+          <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 w-full sm:w-auto">
+            <ThemeToggle variant="compact" />
+
+            <div className="flex items-center gap-2 shrink-0">
+              {customerName ? (
+                <button 
+                  onClick={handleOpenIdentityModal}
+                  className="h-9 sm:h-10 px-3 bg-gray-50 hover:bg-gray-100 rounded-xl border border-gray-200 flex items-center gap-2 text-xs font-bold text-dark transition-all cursor-pointer shadow-2xs"
+                  title="Ubah data pemesan"
+                >
+                  <div className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center font-black text-xs shrink-0">
+                    {customerName.charAt(0).toUpperCase()}
+                  </div>
+                  <span className="max-w-[90px] sm:max-w-[120px] truncate text-xs">
+                    {customerName}
+                  </span>
+                </button>
+              ) : (
+                <button 
+                  onClick={handleOpenIdentityModal}
+                  className="h-9 sm:h-10 px-3 sm:px-4 bg-primary text-white rounded-xl text-xs font-bold shadow-xs hover:bg-primary/90 transition-all cursor-pointer flex items-center gap-1.5"
+                >
+                  <User size={14} />
+                  <span>Data Pemesan</span>
+                </button>
+              )}
+
+              {/* Cart Trigger Mobile */}
+              <button 
+                onClick={() => setIsCartMobileOpen(true)}
+                className="lg:hidden h-9 sm:h-10 w-9 sm:w-10 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-dark flex items-center justify-center relative transition-all cursor-pointer shadow-2xs shrink-0"
+                aria-label="Buka Keranjang"
+              >
+                <ShoppingCart size={18} />
+                {totalItemCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-primary text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-xs">
+                    {totalItemCount}
+                  </span>
+                )}
+              </button>
+
+              {/* Keluar Button (Tablet & Desktop) */}
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="hidden sm:flex h-10 px-3 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 border border-transparent hover:border-red-200 dark:hover:border-red-500/20 items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer shrink-0"
+                title="Keluar ke Halaman Awal"
+              >
+                <LogOut size={16} />
+                <span>Keluar</span>
+              </button>
+            </div>
           </div>
         </div>
       </header>

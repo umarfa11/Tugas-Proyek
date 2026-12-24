@@ -81,11 +81,6 @@ const Sidebar = () => {
           </NavLink>
         ))}
 
-        {/* Theme Toggle - Mobile Only */}
-        <div className="lg:hidden flex items-center px-2 shrink-0">
-          <ThemeToggle variant="compact" />
-        </div>
-
         {/* Logout - Mobile Only */}
         <button 
           onClick={handleLogout}

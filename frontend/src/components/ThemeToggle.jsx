@@ -25,8 +25,8 @@ const ThemeToggle = ({ variant = 'segmented', className = '' }) => {
         value={theme}
         onChange={(e) => setTheme(e.target.value)}
         aria-label="Pilih Tema Aplikasi"
-        className={`appearance-none bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-dark dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all cursor-pointer pl-9 pr-8 ${
-          isCompact ? 'h-10' : 'w-full py-2.5'
+        className={`appearance-none bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-dark dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all cursor-pointer pl-8 sm:pl-9 pr-7 sm:pr-8 ${
+          isCompact ? 'h-9 sm:h-10 max-w-[140px] sm:max-w-none' : 'w-full py-2.5'
         }`}
       >
         {options.map((opt) => (
