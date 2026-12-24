@@ -425,6 +425,54 @@ const updateJadwalToko = async (req, res) => {
   }
 };
 
+const getQrisToko = async (req, res) => {
+  try {
+    const setting = await prisma.pengaturanToko.findUnique({
+      where: { id: 1 },
+      select: { qrisImage: true }
+    });
+    res.status(200).json({ qrisImage: setting?.qrisImage || null });
+  } catch (error) {
+    console.error('Error getting QRIS image:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+const updateQrisToko = async (req, res) => {
+  try {
+    let qrisImage;
+    if (req.file) {
+      qrisImage = req.file.path && req.file.path.startsWith('http')
+        ? req.file.path
+        : req.file.filename;
+    } else if (req.body.removeImage === 'true') {
+      qrisImage = null;
+    } else {
+      return res.status(400).json({ message: 'Silakan pilih file gambar QRIS terlebih dahulu' });
+    }
+
+    const updated = await prisma.pengaturanToko.upsert({
+      where: { id: 1 },
+      update: { qrisImage },
+      create: {
+        id: 1,
+        autoJadwal: false,
+        jamBuka: '08:00',
+        jamTutup: '21:00',
+        qrisImage
+      }
+    });
+
+    res.status(200).json({
+      message: qrisImage ? 'Gambar QRIS berhasil disimpan' : 'Gambar QRIS berhasil dihapus',
+      qrisImage: updated.qrisImage
+    });
+  } catch (error) {
+    console.error('Error updating QRIS image:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
 module.exports = {
   register,
   login,
@@ -435,5 +483,7 @@ module.exports = {
   deleteUser,
   updateUser,
   getJadwalToko,
-  updateJadwalToko
+  updateJadwalToko,
+  getQrisToko,
+  updateQrisToko
 };

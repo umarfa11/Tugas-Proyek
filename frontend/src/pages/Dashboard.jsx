@@ -4,9 +4,12 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
 import {
-  Soup, ShoppingCart, ListOrdered, History, ArrowRight, TrendingUp, DollarSign, Activity, ChevronDown
+  Soup, ShoppingCart, ListOrdered, History, ArrowRight, TrendingUp, DollarSign, Activity, ChevronDown,
+  QrCode, Upload, Trash2, CheckCircle2
 } from 'lucide-react';
 import useAuthStore from '../store/authStore';
+import Modal from '../components/ui/Modal';
+import Button from '../components/ui/Button';
 import api from '../services/api';
 
 const Dashboard = () => {
@@ -27,6 +30,14 @@ const Dashboard = () => {
   const [chartFilter, setChartFilter] = useState('tahunan');
   const [rawRiwayat, setRawRiwayat] = useState([]);
 
+  // QRIS Statis states
+  const [qrisImage, setQrisImage] = useState(null);
+  const [isQrisModalOpen, setIsQrisModalOpen] = useState(false);
+  const [qrisFile, setQrisFile] = useState(null);
+  const [qrisPreview, setQrisPreview] = useState(null);
+  const [isSavingQris, setIsSavingQris] = useState(false);
+  const [qrisNotice, setQrisNotice] = useState('');
+
   const formatRupiah = (num) =>
     new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(num);
 
@@ -46,11 +57,14 @@ const Dashboard = () => {
         startQueryDate.setDate(startQueryDate.getDate() - 7);
         const startDateStr = startQueryDate.toISOString().split('T')[0];
 
-        const [resProduk, resAntrian, resRiwayat] = await Promise.all([
+        const [resProduk, resAntrian, resRiwayat, resQris] = await Promise.all([
           api.get('/produk'),
           api.get('/pesanan/antrian'),
-          api.get(`/riwayat?startDate=${startDateStr}`)
+          api.get(`/riwayat?startDate=${startDateStr}`),
+          api.get('/auth/qris').catch(() => ({ data: { qrisImage: null } }))
         ]);
+
+        setQrisImage(resQris.data?.qrisImage || null);
 
         const riwayat = Array.isArray(resRiwayat.data) ? resRiwayat.data : [];
 
@@ -179,6 +193,63 @@ const Dashboard = () => {
     }
   }, [chartFilter, rawRiwayat]);
 
+  const handleOpenQrisModal = () => {
+    setQrisFile(null);
+    setQrisPreview(qrisImage ? (qrisImage.startsWith('http') ? qrisImage : `/uploads/${qrisImage}`) : null);
+    setQrisNotice('');
+    setIsQrisModalOpen(true);
+  };
+
+  const handleQrisFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setQrisNotice('Ukuran gambar maksimal 5MB.');
+      return;
+    }
+    setQrisFile(file);
+    setQrisPreview(URL.createObjectURL(file));
+    setQrisNotice('');
+  };
+
+  const handleSaveQris = async () => {
+    if (!qrisFile) {
+      setQrisNotice('Silakan pilih gambar QRIS dari perangkat Anda terlebih dahulu.');
+      return;
+    }
+    setIsSavingQris(true);
+    setQrisNotice('');
+    try {
+      const formData = new FormData();
+      formData.append('qrisImage', qrisFile);
+      const res = await api.put('/auth/qris', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      setQrisImage(res.data.qrisImage);
+      setIsQrisModalOpen(false);
+    } catch (err) {
+      setQrisNotice(err.response?.data?.message || 'Gagal mengupload gambar QRIS');
+    } finally {
+      setIsSavingQris(false);
+    }
+  };
+
+  const handleRemoveQris = async () => {
+    setIsSavingQris(true);
+    setQrisNotice('');
+    try {
+      const res = await api.put('/auth/qris', { removeImage: 'true' });
+      setQrisImage(res.data.qrisImage);
+      setQrisFile(null);
+      setQrisPreview(null);
+      setIsQrisModalOpen(false);
+    } catch (err) {
+      setQrisNotice(err.response?.data?.message || 'Gagal menghapus gambar QRIS');
+    } finally {
+      setIsSavingQris(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex justify-center items-center h-[70vh]">
@@ -194,13 +265,22 @@ const Dashboard = () => {
     <div className="max-w-7xl mx-auto pb-10">
 
       {/* Header Area */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-dark mb-1">Dashboard Overview</h1>
           <p className="text-sm text-gray-500">
             Ringkasan performa dan aktivitas BAKSOKU hari ini
           </p>
         </div>
+
+        <Button
+          variant="outline"
+          icon={QrCode}
+          onClick={handleOpenQrisModal}
+          className="self-start sm:self-auto"
+        >
+          {qrisImage ? 'Atur QRIS Toko' : 'Upload QRIS Toko'}
+        </Button>
       </div>
 
       {/* Summary Cards */}
@@ -432,6 +512,86 @@ const Dashboard = () => {
         </div>
 
       </div>
+
+      {/* Modal Pengaturan QRIS Statis */}
+      <Modal
+        isOpen={isQrisModalOpen}
+        onClose={() => setIsQrisModalOpen(false)}
+        title="Pengaturan QRIS Statis"
+        size="sm"
+      >
+        <div className="space-y-4">
+          <p className="text-xs text-gray-500 leading-relaxed">
+            Upload foto/gambar QRIS toko dari galeri HP atau PC. QRIS ini akan otomatis tampil saat pembeli atau kasir memilih pembayaran <strong>QRIS</strong>.
+          </p>
+
+          {qrisNotice && (
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-semibold">
+              {qrisNotice}
+            </div>
+          )}
+
+          {/* Pratinjau QRIS */}
+          <div className="p-4 rounded-2xl bg-gray-50 dark:bg-slate-800/60 border border-dashed border-gray-200 dark:border-slate-700 flex flex-col items-center justify-center">
+            {qrisPreview ? (
+              <img
+                src={qrisPreview}
+                alt="Preview QRIS Toko"
+                className="w-52 h-52 object-contain rounded-xl bg-white p-2 border border-gray-200 shadow-xs"
+              />
+            ) : (
+              <div className="w-52 h-44 flex flex-col items-center justify-center text-gray-400">
+                <QrCode size={48} className="mb-2 text-gray-300" />
+                <span className="text-xs font-semibold">Belum ada gambar QRIS</span>
+              </div>
+            )}
+
+            <label className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold cursor-pointer transition-colors">
+              <Upload size={14} />
+              <span>{qrisPreview ? 'Pilih Gambar Lain' : 'Pilih dari Galeri / PC'}</span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleQrisFileChange}
+                className="hidden"
+              />
+            </label>
+          </div>
+
+          <div className="flex items-center gap-2.5 pt-2">
+            {qrisImage && (
+              <Button
+                type="button"
+                variant="outline"
+                icon={Trash2}
+                isLoading={isSavingQris}
+                onClick={handleRemoveQris}
+                className="text-rose-600 border-rose-200 hover:bg-rose-50"
+              >
+                Hapus
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              className="flex-1"
+              onClick={() => setIsQrisModalOpen(false)}
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              icon={CheckCircle2}
+              isLoading={isSavingQris}
+              onClick={handleSaveQris}
+              className="flex-1"
+            >
+              Simpan
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };

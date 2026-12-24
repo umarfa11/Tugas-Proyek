@@ -16,6 +16,7 @@ const InputPesanan = () => {
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('Semua');
   const [isLoadingProduk, setIsLoadingProduk] = useState(true);
+  const [qrisImage, setQrisImage] = useState(null);
 
   // Cart (Persisted in localStorage so it's not lost on navigation)
   const [cart, setCart] = useState(() => {
@@ -63,6 +64,9 @@ const InputPesanan = () => {
       }
     };
     fetchProduk();
+    api.get('/auth/qris')
+      .then((res) => setQrisImage(res.data?.qrisImage || null))
+      .catch(() => {});
   }, []);
 
   // Filter
@@ -565,13 +569,23 @@ const InputPesanan = () => {
             </div>
           )}
 
-          {/* QRIS Placeholder */}
+          {/* QRIS Statis / Placeholder */}
           {metodeBayar === 'qris' && (
-            <div className="text-center p-8 bg-gray-50 rounded-3xl border border-gray-100">
-              <div className="w-48 h-48 mx-auto bg-white rounded-3xl flex items-center justify-center mb-4 shadow-sm border border-gray-200 relative overflow-hidden">
-                <div className="absolute inset-0 bg-blue-50/50 animate-pulse"></div>
-                <QrCode size={80} className="text-[#00569C] relative z-10" />
-              </div>
+            <div className="text-center p-6 bg-gray-50 rounded-3xl border border-gray-100">
+              {qrisImage ? (
+                <div className="w-52 h-52 mx-auto bg-white rounded-2xl flex items-center justify-center mb-4 shadow-sm border border-gray-200 p-2 overflow-hidden">
+                  <img
+                    src={qrisImage.startsWith('http') ? qrisImage : `/uploads/${qrisImage}`}
+                    alt="QRIS Pembayaran BAKSOKU"
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="w-48 h-48 mx-auto bg-white rounded-3xl flex items-center justify-center mb-4 shadow-sm border border-gray-200 relative overflow-hidden">
+                  <div className="absolute inset-0 bg-blue-50/50 animate-pulse"></div>
+                  <QrCode size={80} className="text-[#00569C] relative z-10" />
+                </div>
+              )}
               <p className="text-sm font-bold text-dark mb-1">Menunggu Scan QRIS</p>
               <p className="text-xs text-gray-500">Minta pelanggan scan barcode toko Anda</p>
             </div>

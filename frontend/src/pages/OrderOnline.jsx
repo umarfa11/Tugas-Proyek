@@ -42,6 +42,7 @@ const OrderOnline = () => {
   const [isCartMobileOpen, setIsCartMobileOpen] = useState(false);
 
   // Payment (QRIS Statis) & Bukti Transfer
+  const [qrisImage, setQrisImage] = useState(null);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [paymentError, setPaymentError] = useState('');
@@ -91,6 +92,9 @@ const OrderOnline = () => {
 
   useEffect(() => {
     fetchProduk();
+    api.get('/auth/qris')
+      .then((res) => setQrisImage(res.data?.qrisImage || null))
+      .catch(() => {});
 
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -976,44 +980,54 @@ const OrderOnline = () => {
               <span className="text-[9px] font-bold text-gray-400">PEMBAYARAN NASIONAL</span>
             </div>
 
-            {/* Ilustrasi QRIS Statis Merchant */}
-            <div className="w-48 h-48 mx-auto bg-slate-50 rounded-2xl border border-gray-100 flex flex-col items-center justify-center p-2 relative overflow-hidden">
-              {/* SVG QR Code Display */}
-              <svg className="w-36 h-36" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                {/* Outer Frame */}
-                <rect width="100" height="100" fill="white" rx="8" />
-                {/* Patterns Top-Left */}
-                <rect x="10" y="10" width="24" height="24" rx="4" fill="#0F172A" />
-                <rect x="14" y="14" width="16" height="16" rx="2" fill="white" />
-                <rect x="18" y="18" width="8" height="8" rx="1" fill="#0F172A" />
-                {/* Top-Right */}
-                <rect x="66" y="10" width="24" height="24" rx="4" fill="#0F172A" />
-                <rect x="70" y="14" width="16" height="16" rx="2" fill="white" />
-                <rect x="74" y="18" width="8" height="8" rx="1" fill="#0F172A" />
-                {/* Bottom-Left */}
-                <rect x="10" y="66" width="24" height="24" rx="4" fill="#0F172A" />
-                <rect x="14" y="70" width="16" height="16" rx="2" fill="white" />
-                <rect x="18" y="74" width="8" height="8" rx="1" fill="#0F172A" />
-                {/* Random Data Blocks */}
-                <rect x="42" y="12" width="6" height="6" fill="#0F172A" />
-                <rect x="52" y="12" width="6" height="6" fill="#0F172A" />
-                <rect x="40" y="24" width="8" height="8" fill="#0F172A" />
-                <rect x="12" y="42" width="6" height="6" fill="#0F172A" />
-                <rect x="22" y="42" width="6" height="6" fill="#0F172A" />
-                <rect x="32" y="42" width="8" height="8" fill="#0F172A" />
-                <rect x="46" y="42" width="8" height="8" fill="#FF6B6B" />
-                <rect x="62" y="42" width="6" height="6" fill="#0F172A" />
-                <rect x="74" y="42" width="12" height="6" fill="#0F172A" />
-                <rect x="42" y="56" width="8" height="8" fill="#0F172A" />
-                <rect x="56" y="56" width="8" height="8" fill="#0F172A" />
-                <rect x="72" y="56" width="6" height="6" fill="#0F172A" />
-                <rect x="42" y="70" width="8" height="16" fill="#0F172A" />
-                <rect x="56" y="70" width="16" height="8" fill="#0F172A" />
-                <rect x="76" y="76" width="12" height="12" fill="#0F172A" />
-              </svg>
-              <span className="text-[10px] font-bold text-dark mt-0.5">BAKSOKU</span>
-              <span className="text-[8px] text-gray-400">NMID: ID102003920192</span>
-            </div>
+            {/* QRIS Statis Merchant */}
+            {qrisImage ? (
+              <div className="w-56 h-56 mx-auto bg-white rounded-2xl border border-gray-100 flex items-center justify-center p-2 overflow-hidden">
+                <img
+                  src={qrisImage.startsWith('http') ? qrisImage : `/uploads/${qrisImage}`}
+                  alt="QRIS Pembayaran BAKSOKU"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            ) : (
+              <div className="w-48 h-48 mx-auto bg-slate-50 rounded-2xl border border-gray-100 flex flex-col items-center justify-center p-2 relative overflow-hidden">
+                {/* SVG QR Code Display */}
+                <svg className="w-36 h-36" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  {/* Outer Frame */}
+                  <rect width="100" height="100" fill="white" rx="8" />
+                  {/* Patterns Top-Left */}
+                  <rect x="10" y="10" width="24" height="24" rx="4" fill="#0F172A" />
+                  <rect x="14" y="14" width="16" height="16" rx="2" fill="white" />
+                  <rect x="18" y="18" width="8" height="8" rx="1" fill="#0F172A" />
+                  {/* Top-Right */}
+                  <rect x="66" y="10" width="24" height="24" rx="4" fill="#0F172A" />
+                  <rect x="70" y="14" width="16" height="16" rx="2" fill="white" />
+                  <rect x="74" y="18" width="8" height="8" rx="1" fill="#0F172A" />
+                  {/* Bottom-Left */}
+                  <rect x="10" y="66" width="24" height="24" rx="4" fill="#0F172A" />
+                  <rect x="14" y="70" width="16" height="16" rx="2" fill="white" />
+                  <rect x="18" y="74" width="8" height="8" rx="1" fill="#0F172A" />
+                  {/* Random Data Blocks */}
+                  <rect x="42" y="12" width="6" height="6" fill="#0F172A" />
+                  <rect x="52" y="12" width="6" height="6" fill="#0F172A" />
+                  <rect x="40" y="24" width="8" height="8" fill="#0F172A" />
+                  <rect x="12" y="42" width="6" height="6" fill="#0F172A" />
+                  <rect x="22" y="42" width="6" height="6" fill="#0F172A" />
+                  <rect x="32" y="42" width="8" height="8" fill="#0F172A" />
+                  <rect x="46" y="42" width="8" height="8" fill="#FF6B6B" />
+                  <rect x="62" y="42" width="6" height="6" fill="#0F172A" />
+                  <rect x="74" y="42" width="12" height="6" fill="#0F172A" />
+                  <rect x="42" y="56" width="8" height="8" fill="#0F172A" />
+                  <rect x="56" y="56" width="8" height="8" fill="#0F172A" />
+                  <rect x="72" y="56" width="6" height="6" fill="#0F172A" />
+                  <rect x="42" y="70" width="8" height="16" fill="#0F172A" />
+                  <rect x="56" y="70" width="16" height="8" fill="#0F172A" />
+                  <rect x="76" y="76" width="12" height="12" fill="#0F172A" />
+                </svg>
+                <span className="text-[10px] font-bold text-dark mt-0.5">BAKSOKU</span>
+                <span className="text-[8px] text-gray-400">NMID: ID102003920192</span>
+              </div>
+            )}
 
             <p className="text-[10px] font-medium text-gray-500 mt-2">
               Scan via GoPay, OVO, Dana, ShopeePay, BCA, atau M-Banking
