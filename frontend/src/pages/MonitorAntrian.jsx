@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   ListOrdered, Clock, CheckCircle2, 
   RefreshCw, User, Timer, Soup, MessageCircle, Smartphone, Phone,
-  Check, Utensils, XCircle, AlertTriangle
+  Check, Utensils, XCircle, AlertTriangle, Volume2, VolumeX
 } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Modal from '../components/ui/Modal';
@@ -14,17 +14,66 @@ const MonitorAntrian = () => {
   const [updatingId, setUpdatingId] = useState(null);
   const [cancelingItem, setCancelingItem] = useState(null);
   const [isCanceling, setIsCanceling] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('bakso_antrian_sound') !== 'false');
+  const knownOrderIdsRef = useRef(null);
+
+  const playNotificationBeep = useCallback(() => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+
+      const playTone = (freq, startOffset, duration) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + startOffset);
+        gain.gain.setValueAtTime(0.001, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(0.2, now + startOffset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + duration);
+      };
+
+      playTone(880, 0, 0.16);
+      playTone(1174.66, 0.15, 0.25);
+      setTimeout(() => ctx.close().catch(() => {}), 600);
+    } catch {
+      // Abaikan jika browser memblokir autoplay audio sebelum interaksi
+    }
+  }, []);
+
+  const toggleSound = () => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      localStorage.setItem('bakso_antrian_sound', String(next));
+      if (next) playNotificationBeep();
+      return next;
+    });
+  };
 
   const fetchAntrian = useCallback(async () => {
     try {
       const res = await api.get('/pesanan/antrian');
-      setAntrian(res.data);
+      const list = Array.isArray(res.data) ? res.data : [];
+
+      if (knownOrderIdsRef.current !== null) {
+        const hasNewOrder = list.some((order) => !knownOrderIdsRef.current.has(order.id));
+        if (hasNewOrder && soundEnabled) {
+          playNotificationBeep();
+        }
+      }
+      knownOrderIdsRef.current = new Set(list.map((order) => order.id));
+      setAntrian(list);
     } catch (err) {
       console.error('Error fetching antrian:', err);
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [soundEnabled, playNotificationBeep]);
 
   useEffect(() => {
     fetchAntrian();
@@ -103,11 +152,20 @@ const MonitorAntrian = () => {
           <h1 className="text-2xl font-bold text-dark">Monitor Antrian</h1>
           <p className="text-gray-400 text-sm mt-1">Kelola pesanan berdasarkan urutan FIFO (First In, First Out)</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 flex-wrap">
           <div className="flex items-center gap-2 px-3 py-1.5 bg-yellow-50 border border-yellow-200 rounded-full text-yellow-700 text-sm font-medium">
             <Clock size={16} />
             <span>{antrian.length} antrian aktif</span>
           </div>
+          <Button
+            variant="outline"
+            size="sm"
+            icon={soundEnabled ? Volume2 : VolumeX}
+            onClick={toggleSound}
+            title={soundEnabled ? 'Matikan suara notifikasi' : 'Nyalakan suara notifikasi'}
+          >
+            {soundEnabled ? 'Suara ON' : 'Suara OFF'}
+          </Button>
           <Button variant="outline" size="sm" icon={RefreshCw} onClick={() => { setIsLoading(true); fetchAntrian(); }}>
             Refresh
           </Button>

@@ -116,6 +116,8 @@ export const buildStrukEscPos = (data) => {
   const metode = (data.pembayaran?.metodeBayar || data.metodeBayar || '-').toUpperCase();
   const nomorAntrian = data.nomorAntrian || data.pesanan?.nomorAntrian || '-';
 
+  const alamatToko = (data.alamatToko || 'Jl. Raya Bakso No. 99, Jakarta').trim();
+
   // Init
   pushBytes(...INIT);
 
@@ -124,7 +126,7 @@ export const buildStrukEscPos = (data) => {
   pushText('BAKSOKU');
   pushBytes(...SIZE_NORMAL, ...BOLD_OFF);
   pushText('Sistem Kasir & Antrian Cerdas');
-  pushText('Jl. Raya Bakso No. 99, Jakarta');
+  wrapText(alamatToko).forEach((line) => pushText(line));
   pushText(divider);
 
   // Nomor Antrian
@@ -155,6 +157,14 @@ export const buildStrukEscPos = (data) => {
   });
 
   pushText(divider);
+
+  if (data.catatan) {
+    pushBytes(...BOLD_ON);
+    pushText('Catatan:');
+    pushBytes(...BOLD_OFF);
+    wrapText(String(data.catatan)).forEach((line) => pushText(line));
+    pushText(divider);
+  }
 
   // Total & Pembayaran
   pushBytes(...BOLD_ON);

@@ -186,8 +186,20 @@ const selesaikanPesanan = async (req, res) => {
   }
 };
 
+const { getStoreOpenStatus } = require('../utils/storeSchedule');
+
 const createPesananOnline = async (req, res) => {
   try {
+    const openStatus = await getStoreOpenStatus();
+    if (!openStatus.isStoreOpen) {
+      const infoJam = openStatus.autoJadwal
+        ? ` (Buka pukul ${openStatus.jamBuka} - ${openStatus.jamTutup} WIB)`
+        : '';
+      return res.status(400).json({
+        message: `Maaf, warung sedang tutup${infoJam}. Silakan pesan kembali saat jam buka.`
+      });
+    }
+
     const { namaPembeli, nomorHp, items, catatan } = req.body;
 
     if (!namaPembeli || !nomorHp || !items || !Array.isArray(items) || items.length === 0) {
@@ -407,6 +419,70 @@ const batalkanPesanan = async (req, res) => {
   }
 };
 
+const getRekapHarian = async (req, res) => {
+  try {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    const orders = await prisma.pesanan.findMany({
+      where: {
+        enteredAt: { gte: startOfToday },
+        statusPesanan: { not: 'dibatalkan' }
+      },
+      include: {
+        pembayaran: true,
+        user: { select: { id: true, nama: true } }
+      }
+    });
+
+    const summary = {
+      tanggal: startOfToday.toISOString(),
+      totalTransaksi: orders.length,
+      totalPendapatan: 0,
+      tunai: { count: 0, total: 0 },
+      qris: { count: 0, total: 0 },
+      kasirPos: { count: 0, total: 0 },
+      orderOnline: { count: 0, total: 0 },
+      kasirSaya: { count: 0, tunaiTotal: 0, qrisTotal: 0, total: 0 }
+    };
+
+    for (const order of orders) {
+      const nominal = Number(order.totalHarga) || 0;
+      const metode = order.pembayaran?.metodeBayar;
+
+      summary.totalPendapatan += nominal;
+
+      if (metode === 'tunai') {
+        summary.tunai.count += 1;
+        summary.tunai.total += nominal;
+      } else if (metode === 'qris') {
+        summary.qris.count += 1;
+        summary.qris.total += nominal;
+      }
+
+      if (order.tipePesanan === 'online') {
+        summary.orderOnline.count += 1;
+        summary.orderOnline.total += nominal;
+      } else {
+        summary.kasirPos.count += 1;
+        summary.kasirPos.total += nominal;
+      }
+
+      if (req.user?.id && order.userId === req.user.id) {
+        summary.kasirSaya.count += 1;
+        summary.kasirSaya.total += nominal;
+        if (metode === 'tunai') summary.kasirSaya.tunaiTotal += nominal;
+        if (metode === 'qris') summary.kasirSaya.qrisTotal += nominal;
+      }
+    }
+
+    res.status(200).json(summary);
+  } catch (error) {
+    console.error('Error in getRekapHarian:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
 module.exports = {
   createPesanan,
   getAntrian,
@@ -414,5 +490,6 @@ module.exports = {
   batalkanPesanan,
   createPesananOnline,
   cekStatusPesanan,
-  uploadBuktiTransfer
+  uploadBuktiTransfer,
+  getRekapHarian
 };

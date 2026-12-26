@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   Search, ShoppingCart, Plus, Minus, Trash2, User, 
   Banknote, QrCode, Soup, ArrowRight, X, CheckCircle2,
-  Utensils, Coffee, CakeSlice, MoreHorizontal, Receipt
+  Utensils, Coffee, CakeSlice, MoreHorizontal, Receipt, ClipboardList, RefreshCw
 } from 'lucide-react';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
@@ -49,6 +49,28 @@ const InputPesanan = () => {
   const [nominalDiterima, setNominalDiterima] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [paymentError, setPaymentError] = useState('');
+
+  // Rekap Kasir Harian
+  const [isRekapOpen, setIsRekapOpen] = useState(false);
+  const [rekapData, setRekapData] = useState(null);
+  const [isLoadingRekap, setIsLoadingRekap] = useState(false);
+
+  const fetchRekapHarian = async () => {
+    setIsLoadingRekap(true);
+    try {
+      const res = await api.get('/pesanan/rekap-harian');
+      setRekapData(res.data);
+    } catch (err) {
+      console.error('Error fetching rekap harian:', err);
+    } finally {
+      setIsLoadingRekap(false);
+    }
+  };
+
+  const handleOpenRekap = () => {
+    setIsRekapOpen(true);
+    fetchRekapHarian();
+  };
 
   // Receipt
   const [strukData, setStrukData] = useState(null);
@@ -210,9 +232,19 @@ const InputPesanan = () => {
     <div className="flex flex-col lg:flex-row lg:items-start min-h-[calc(100vh-6rem)] lg:gap-6 relative">
       {/* ===== LEFT: Product Grid ===== */}
       <div className="flex-1 flex flex-col min-w-0">
-        <div className="mb-6">
-          <h1 className="text-3xl font-extrabold text-dark tracking-tight mb-1">Kasir POS</h1>
-          <p className="text-gray-400 text-sm">Pilih menu pesanan pelanggan dengan cepat</p>
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-3xl font-extrabold text-dark tracking-tight mb-1">Kasir POS</h1>
+            <p className="text-gray-400 text-sm">Pilih menu pesanan pelanggan dengan cepat</p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            icon={ClipboardList}
+            onClick={handleOpenRekap}
+          >
+            Rekap Kasir
+          </Button>
         </div>
 
         <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -635,6 +667,75 @@ const InputPesanan = () => {
       {/* ===== Receipt Modal ===== */}
       <Modal isOpen={isStrukOpen} onClose={() => setIsStrukOpen(false)} title="Struk Berhasil Dicetak" size="sm">
         {strukData && <Struk data={strukData} onClose={() => setIsStrukOpen(false)} />}
+      </Modal>
+
+      {/* ===== Rekap Shift / Kasir Harian Modal ===== */}
+      <Modal isOpen={isRekapOpen} onClose={() => setIsRekapOpen(false)} title="Rekap Kasir Hari Ini" size="sm">
+        {isLoadingRekap && !rekapData ? (
+          <div className="py-10 flex flex-col items-center justify-center text-gray-400">
+            <div className="w-8 h-8 border-3 border-primary/30 border-t-primary rounded-full animate-spin mb-3" />
+            <p className="text-xs font-medium">Menghitung rekap hari ini...</p>
+          </div>
+        ) : rekapData ? (
+          <div className="space-y-4">
+            <div className="p-4 rounded-2xl bg-gradient-to-br from-primary/10 to-rose-500/5 border border-primary/20 text-center">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Total Pendapatan Hari Ini</p>
+              <p className="text-2xl font-black text-primary mt-1">{formatRupiah(rekapData.totalPendapatan)}</p>
+              <p className="text-xs text-gray-500 mt-1">{rekapData.totalTransaksi} transaksi sukses</p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200/80 dark:border-emerald-500/30">
+                <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 text-xs font-bold mb-1">
+                  <Banknote size={14} /> Tunai (Laci)
+                </div>
+                <p className="text-base font-black text-dark">{formatRupiah(rekapData.tunai?.total || 0)}</p>
+                <p className="text-[11px] text-gray-500 mt-0.5">{rekapData.tunai?.count || 0} transaksi</p>
+              </div>
+              <div className="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-500/10 border border-blue-200/80 dark:border-blue-500/30">
+                <div className="flex items-center gap-1.5 text-blue-700 dark:text-blue-400 text-xs font-bold mb-1">
+                  <QrCode size={14} /> QRIS
+                </div>
+                <p className="text-base font-black text-dark">{formatRupiah(rekapData.qris?.total || 0)}</p>
+                <p className="text-[11px] text-gray-500 mt-0.5">{rekapData.qris?.count || 0} transaksi</p>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-slate-800/60 border border-gray-200 dark:border-slate-700 space-y-2 text-xs">
+              <div className="flex justify-between">
+                <span className="text-gray-500">Kasir POS (Offline)</span>
+                <span className="font-bold text-dark">{rekapData.kasirPos?.count || 0}x ({formatRupiah(rekapData.kasirPos?.total || 0)})</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Order Online</span>
+                <span className="font-bold text-dark">{rekapData.orderOnline?.count || 0}x ({formatRupiah(rekapData.orderOnline?.total || 0)})</span>
+              </div>
+              {rekapData.kasirSaya?.count > 0 && (
+                <>
+                  <div className="border-t border-gray-200 dark:border-slate-700 pt-2 flex justify-between font-bold">
+                    <span className="text-primary">Input Akun Anda</span>
+                    <span className="text-dark">{rekapData.kasirSaya.count}x ({formatRupiah(rekapData.kasirSaya.total)})</span>
+                  </div>
+                  <div className="flex justify-between text-[11px] text-gray-500">
+                    <span>Tunai Anda: {formatRupiah(rekapData.kasirSaya.tunaiTotal)}</span>
+                    <span>QRIS Anda: {formatRupiah(rekapData.kasirSaya.qrisTotal)}</span>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" icon={RefreshCw} isLoading={isLoadingRekap} onClick={fetchRekapHarian} className="flex-1">
+                Refresh
+              </Button>
+              <Button variant="primary" size="sm" onClick={() => setIsRekapOpen(false)} className="flex-1">
+                Tutup
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-center text-gray-500 py-6">Gagal memuat data rekap.</p>
+        )}
       </Modal>
     </div>
   );

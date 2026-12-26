@@ -52,7 +52,21 @@ const getStoreSchedule = async () => {
   };
 };
 
+const getStoreOpenStatus = async () => {
+  const schedule = await getStoreSchedule();
+  if (schedule.autoJadwal) {
+    return { ...schedule, isStoreOpen: schedule.isWithinHours };
+  }
+  const [totalKasir, activeKasir] = await Promise.all([
+    prisma.user.count({ where: { role: 'kasir' } }),
+    prisma.user.count({ where: { role: 'kasir', isActive: true } })
+  ]);
+  const isStoreOpen = totalKasir === 0 ? true : activeKasir > 0;
+  return { ...schedule, isStoreOpen };
+};
+
 module.exports = {
   TIME_REGEX,
-  getStoreSchedule
+  getStoreSchedule,
+  getStoreOpenStatus
 };

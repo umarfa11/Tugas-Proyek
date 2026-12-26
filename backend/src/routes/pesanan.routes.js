@@ -14,6 +14,7 @@ router.use(verifyToken);
 
 router.post('/', pesananController.createPesanan);
 router.get('/antrian', pesananController.getAntrian);
+router.get('/rekap-harian', pesananController.getRekapHarian);
 router.put('/:id/status', pesananController.selesaikanPesanan);
 router.delete('/:id/batal', pesananController.batalkanPesanan);
 

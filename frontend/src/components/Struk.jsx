@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Printer, X, Bluetooth, CheckCircle2, AlertCircle, Unplug } from 'lucide-react';
 import Button from './ui/Button';
+import api from '../services/api';
 import {
   printStrukBluetooth,
   printStrukRawBT,
@@ -13,6 +14,26 @@ const Struk = ({ data, onClose }) => {
   const [isPrintingBt, setIsPrintingBt] = useState(false);
   const [btStatus, setBtStatus] = useState(null); // { type: 'success' | 'error', message: string }
   const [connectedPrinter, setConnectedPrinter] = useState(() => getConnectedPrinterName());
+  const [alamatToko, setAlamatToko] = useState(data?.alamatToko || 'Jl. Raya Bakso No. 99, Jakarta');
+
+  useEffect(() => {
+    let active = true;
+    api.get('/auth/qris')
+      .then((res) => {
+        if (active && res.data?.alamatToko) {
+          setAlamatToko(res.data.alamatToko);
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const escapeHtml = (str) =>
+    String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   const formatRupiah = (num) =>
     new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(num);
 
@@ -70,7 +91,7 @@ const Struk = ({ data, onClose }) => {
           <div class="text-center mb-2">
             <h1>BAKSOKU</h1>
             <p style="font-size: 10px;">Sistem Kasir & Antrian Cerdas</p>
-            <p style="font-size: 10px;">Jl. Raya Bakso No. 99, Jakarta</p>
+            <p style="font-size: 10px;">${escapeHtml(alamatToko)}</p>
           </div>
           
           <div class="divider"></div>
@@ -106,6 +127,14 @@ const Struk = ({ data, onClose }) => {
           </div>
           
           <div class="divider"></div>
+
+          ${data.catatan ? `
+          <div style="font-size: 10px; margin: 4px 0;">
+            <div class="font-bold">Catatan:</div>
+            <div>${escapeHtml(data.catatan)}</div>
+          </div>
+          <div class="divider"></div>
+          ` : ''}
           
           <!-- Totals -->
           <div>
@@ -162,7 +191,7 @@ const Struk = ({ data, onClose }) => {
     setBtStatus(null);
     setIsPrintingBt(true);
     try {
-      const { deviceName } = await printStrukBluetooth(data);
+      const { deviceName } = await printStrukBluetooth({ ...data, alamatToko });
       setConnectedPrinter(deviceName);
       setBtStatus({
         type: 'success',
@@ -193,7 +222,7 @@ const Struk = ({ data, onClose }) => {
   };
 
   const handlePrintRawBT = () => {
-    printStrukRawBT(data);
+    printStrukRawBT({ ...data, alamatToko });
   };
 
   return (
@@ -211,6 +240,9 @@ const Struk = ({ data, onClose }) => {
               </h1>
               <p style={{ color: '#64748b' }} className="text-[10px] mt-0.5">
                 Sistem Kasir &amp; Antrian Cerdas
+              </p>
+              <p style={{ color: '#64748b' }} className="text-[10px] mt-0.5">
+                {alamatToko}
               </p>
             </div>
 
@@ -252,6 +284,13 @@ const Struk = ({ data, onClose }) => {
                 </div>
               ))}
             </div>
+
+            {data.catatan && (
+              <div className="py-2 border-b border-dashed border-gray-300 text-[10px]">
+                <p style={{ color: '#475569' }} className="font-bold">Catatan:</p>
+                <p style={{ color: '#0f172a' }} className="whitespace-pre-line">{data.catatan}</p>
+              </div>
+            )}
 
             <div className="pt-3 space-y-1 text-xs">
               <div className="flex justify-between items-center">

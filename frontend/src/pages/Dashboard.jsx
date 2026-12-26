@@ -5,7 +5,7 @@ import {
 } from 'recharts';
 import {
   Soup, ShoppingCart, ListOrdered, History, ArrowRight, TrendingUp, DollarSign, Activity, ChevronDown,
-  QrCode, Upload, Trash2, CheckCircle2, Phone
+  QrCode, Upload, Trash2, CheckCircle2, Phone, MapPin
 } from 'lucide-react';
 import useAuthStore from '../store/authStore';
 import Modal from '../components/ui/Modal';
@@ -30,10 +30,12 @@ const Dashboard = () => {
   const [chartFilter, setChartFilter] = useState('tahunan');
   const [rawRiwayat, setRawRiwayat] = useState([]);
 
-  // QRIS Statis & Nomor WA Warung states
+  // QRIS Statis, Nomor WA & Alamat Warung states
   const [qrisImage, setQrisImage] = useState(null);
   const [noWaToko, setNoWaToko] = useState('');
   const [noWaInput, setNoWaInput] = useState('');
+  const [alamatToko, setAlamatToko] = useState('');
+  const [alamatInput, setAlamatInput] = useState('');
   const [isQrisModalOpen, setIsQrisModalOpen] = useState(false);
   const [qrisFile, setQrisFile] = useState(null);
   const [qrisPreview, setQrisPreview] = useState(null);
@@ -68,6 +70,7 @@ const Dashboard = () => {
 
         setQrisImage(resQris.data?.qrisImage || null);
         setNoWaToko(resQris.data?.noWaToko || '');
+        setAlamatToko(resQris.data?.alamatToko || '');
 
         const riwayat = Array.isArray(resRiwayat.data) ? resRiwayat.data : [];
 
@@ -200,6 +203,7 @@ const Dashboard = () => {
     setQrisFile(null);
     setQrisPreview(qrisImage ? (qrisImage.startsWith('http') ? qrisImage : `/uploads/${qrisImage}`) : null);
     setNoWaInput(noWaToko || '');
+    setAlamatInput(alamatToko || '');
     setQrisNotice('');
     setIsQrisModalOpen(true);
   };
@@ -225,11 +229,13 @@ const Dashboard = () => {
         formData.append('qrisImage', qrisFile);
       }
       formData.append('noWaToko', noWaInput.trim());
+      formData.append('alamatToko', alamatInput.trim());
       const res = await api.put('/auth/qris', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       setQrisImage(res.data.qrisImage);
       setNoWaToko(res.data.noWaToko || '');
+      setAlamatToko(res.data.alamatToko || '');
       setIsQrisModalOpen(false);
     } catch (err) {
       setQrisNotice(err.response?.data?.message || 'Gagal menyimpan pengaturan QRIS & Nomor Warung');
@@ -283,7 +289,7 @@ const Dashboard = () => {
           onClick={handleOpenQrisModal}
           className="self-start sm:self-auto"
         >
-          Atur QRIS &amp; No. WA
+          Pengaturan Toko
         </Button>
       </div>
 
@@ -517,16 +523,16 @@ const Dashboard = () => {
 
       </div>
 
-      {/* Modal Pengaturan QRIS & Nomor WhatsApp Warung */}
+      {/* Modal Pengaturan Toko (QRIS, Nomor WA & Alamat Struk) */}
       <Modal
         isOpen={isQrisModalOpen}
         onClose={() => setIsQrisModalOpen(false)}
-        title="Pengaturan QRIS & Nomor Warung"
+        title="Pengaturan Toko & Struk"
         size="sm"
       >
         <div className="space-y-4">
           <p className="text-xs text-gray-500 leading-relaxed">
-            Atur gambar <strong>QRIS Statis</strong> dan <strong>Nomor WhatsApp Warung</strong> yang aktif untuk menerima konfirmasi pesanan online &amp; mengirim notifikasi ke pembeli.
+            Atur gambar <strong>QRIS Statis</strong>, <strong>Nomor WhatsApp Warung</strong>, dan <strong>Alamat Toko</strong> yang tampil pada struk pembayaran.
           </p>
 
           {qrisNotice && (
@@ -546,6 +552,21 @@ const Dashboard = () => {
               placeholder="Contoh: 085232971811"
               value={noWaInput}
               onChange={(e) => setNoWaInput(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm text-dark focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+            />
+          </div>
+
+          {/* Input Alamat Toko untuk Struk */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-dark flex items-center gap-1.5">
+              <MapPin size={13} className="text-primary" />
+              <span>Alamat Toko (Tampil di Struk)</span>
+            </label>
+            <input
+              type="text"
+              placeholder="Contoh: Jl. Raya Bakso No. 99, Jakarta"
+              value={alamatInput}
+              onChange={(e) => setAlamatInput(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm text-dark focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
             />
           </div>

@@ -1,7 +1,7 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const prisma = require('../config/db');
-const { TIME_REGEX, getStoreSchedule } = require('../utils/storeSchedule');
+const { TIME_REGEX, getStoreSchedule, getStoreOpenStatus } = require('../utils/storeSchedule');
 
 const BCRYPT_REGEX = /^\$2[aby]\$\d{2}\$.{53}$/;
 
@@ -427,13 +427,21 @@ const updateJadwalToko = async (req, res) => {
 
 const getQrisToko = async (req, res) => {
   try {
-    const setting = await prisma.pengaturanToko.findUnique({
-      where: { id: 1 },
-      select: { qrisImage: true, noWaToko: true }
-    });
+    const [setting, openStatus] = await Promise.all([
+      prisma.pengaturanToko.findUnique({
+        where: { id: 1 },
+        select: { qrisImage: true, noWaToko: true, alamatToko: true }
+      }),
+      getStoreOpenStatus()
+    ]);
     res.status(200).json({
       qrisImage: setting?.qrisImage || null,
-      noWaToko: setting?.noWaToko || null
+      noWaToko: setting?.noWaToko || null,
+      alamatToko: setting?.alamatToko || null,
+      isStoreOpen: openStatus.isStoreOpen,
+      autoJadwal: openStatus.autoJadwal,
+      jamBuka: openStatus.jamBuka,
+      jamTutup: openStatus.jamTutup
     });
   } catch (error) {
     console.error('Error getting QRIS image:', error);
@@ -464,27 +472,36 @@ const updateQrisToko = async (req, res) => {
       hasChanges = true;
     }
 
+    let alamatToko = current?.alamatToko || null;
+    if (req.body.alamatToko !== undefined) {
+      const cleanedAlamat = String(req.body.alamatToko).trim();
+      alamatToko = cleanedAlamat || null;
+      hasChanges = true;
+    }
+
     if (!hasChanges) {
       return res.status(400).json({ message: 'Tidak ada perubahan yang disimpan' });
     }
 
     const updated = await prisma.pengaturanToko.upsert({
       where: { id: 1 },
-      update: { qrisImage, noWaToko },
+      update: { qrisImage, noWaToko, alamatToko },
       create: {
         id: 1,
         autoJadwal: false,
         jamBuka: '08:00',
         jamTutup: '21:00',
         qrisImage,
-        noWaToko
+        noWaToko,
+        alamatToko
       }
     });
 
     res.status(200).json({
-      message: 'Pengaturan QRIS & Nomor Warung berhasil disimpan',
+      message: 'Pengaturan Toko berhasil disimpan',
       qrisImage: updated.qrisImage,
-      noWaToko: updated.noWaToko
+      noWaToko: updated.noWaToko,
+      alamatToko: updated.alamatToko
     });
   } catch (error) {
     console.error('Error updating QRIS image:', error);

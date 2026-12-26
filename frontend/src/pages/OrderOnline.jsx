@@ -5,7 +5,7 @@ import {
   Soup, ArrowRight, CheckCircle2,
   Utensils, Coffee, CakeSlice, MoreHorizontal, ChefHat,
   Phone, Sparkles, Clock, AlertCircle, MessageCircle,
-  Upload, Image as ImageIcon, Share2, X, Copy, Check, LogOut
+  Upload, Image as ImageIcon, Share2, X, Copy, Check, LogOut, RefreshCw, Store
 } from 'lucide-react';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
@@ -46,6 +46,15 @@ const OrderOnline = () => {
   const [qrisImage, setQrisImage] = useState(null);
   const [storeWaDisplay, setStoreWaDisplay] = useState(ADMIN_WA_DISPLAY);
   const [storeWaNumber, setStoreWaNumber] = useState(ADMIN_WA_NUMBER);
+  const [storeStatus, setStoreStatus] = useState({
+    isStoreOpen: true,
+    autoJadwal: false,
+    jamBuka: '08:00',
+    jamTutup: '21:00'
+  });
+  const [trackedOrder, setTrackedOrder] = useState(null);
+  const [isTrackModalOpen, setIsTrackModalOpen] = useState(false);
+  const [isTrackingLoading, setIsTrackingLoading] = useState(false);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [paymentError, setPaymentError] = useState('');
@@ -93,11 +102,16 @@ const OrderOnline = () => {
     }
   };
 
-  useEffect(() => {
-    fetchProduk();
+  const fetchStoreConfig = () => {
     api.get('/auth/qris')
       .then((res) => {
         setQrisImage(res.data?.qrisImage || null);
+        setStoreStatus({
+          isStoreOpen: res.data?.isStoreOpen !== false,
+          autoJadwal: Boolean(res.data?.autoJadwal),
+          jamBuka: res.data?.jamBuka || '08:00',
+          jamTutup: res.data?.jamTutup || '21:00'
+        });
         const rawWa = res.data?.noWaToko;
         if (rawWa) {
           setStoreWaDisplay(rawWa);
@@ -108,14 +122,46 @@ const OrderOnline = () => {
         }
       })
       .catch(() => {});
+  };
+
+  const fetchTrackedOrder = async (orderId, silent = false) => {
+    if (!orderId) return;
+    if (!silent) setIsTrackingLoading(true);
+    try {
+      const res = await api.get(`/pesanan/status/${orderId}`);
+      setTrackedOrder(res.data);
+    } catch (err) {
+      if (err.response?.status === 404) {
+        localStorage.removeItem('bakso_online_last_order_id');
+        setTrackedOrder(null);
+      }
+    } finally {
+      if (!silent) setIsTrackingLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchProduk();
+    fetchStoreConfig();
+
+    const savedOrderId = localStorage.getItem('bakso_online_last_order_id');
+    if (savedOrderId) {
+      fetchTrackedOrder(savedOrderId, true);
+    }
 
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible') {
         fetchProduk(true);
+        fetchStoreConfig();
+        const activeId = localStorage.getItem('bakso_online_last_order_id');
+        if (activeId) fetchTrackedOrder(activeId, true);
       }
-    }, 5000);
+    }, 8000);
 
-    const handleFocus = () => fetchProduk(true);
+    const handleFocus = () => {
+      fetchProduk(true);
+      fetchStoreConfig();
+    };
     window.addEventListener('focus', handleFocus);
 
     return () => {
@@ -295,7 +341,7 @@ const OrderOnline = () => {
 
   // Checkout flow
   const handleProceedToPayment = () => {
-    if (cart.length === 0) return;
+    if (cart.length === 0 || !storeStatus.isStoreOpen) return;
     if (!customerName || !customerPhone) {
       handleOpenIdentityModal();
       return;
@@ -331,10 +377,15 @@ const OrderOnline = () => {
 
       const res = await api.post('/pesanan/online', payload);
       
-      setSuccessOrder({
+      const createdOrder = {
         ...res.data.pesanan,
         buktiTransferUrl: uploadedBuktiUrl || ''
-      });
+      };
+      setSuccessOrder(createdOrder);
+      setTrackedOrder(createdOrder);
+      if (createdOrder?.id) {
+        localStorage.setItem('bakso_online_last_order_id', String(createdOrder.id));
+      }
       setIsPaymentOpen(false);
       setIsSuccessModalOpen(true);
       
@@ -452,9 +503,9 @@ const OrderOnline = () => {
               <h1 className="font-extrabold text-dark text-base sm:text-lg tracking-tight leading-tight">
                 BAKSOKU
               </h1>
-              <span className="text-xs font-bold text-primary flex items-center gap-1.5 mt-0.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-                Order Online
+              <span className={`text-xs font-bold flex items-center gap-1.5 mt-0.5 ${storeStatus.isStoreOpen ? 'text-primary' : 'text-rose-500'}`}>
+                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${storeStatus.isStoreOpen ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`}></span>
+                {storeStatus.isStoreOpen ? 'Buka • Order Online' : 'Warung Sedang Tutup'}
               </span>
             </div>
           </div>
@@ -540,6 +591,58 @@ const OrderOnline = () => {
                 </p>
               </div>
             </div>
+
+            {/* Status Warung Tutup Banner */}
+            {!storeStatus.isStoreOpen && (
+              <div className="mb-4 sm:mb-6 p-4 rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 flex items-start gap-3">
+                <div className="p-2 rounded-xl bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 shrink-0">
+                  <Store size={20} />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold text-rose-700 dark:text-rose-300">
+                    Warung Sedang Tutup
+                  </h3>
+                  <p className="text-xs text-rose-600/90 dark:text-rose-200/80 mt-0.5 leading-relaxed">
+                    Pemesanan online sementara tidak dapat dilakukan.
+                    {storeStatus.autoJadwal
+                      ? ` Jam buka warung: ${storeStatus.jamBuka} - ${storeStatus.jamTutup} WIB.`
+                      : ' Silakan kembali lagi saat warung sudah buka.'}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Lacak Status Pesanan Terakhir */}
+            {trackedOrder && (
+              <div
+                onClick={() => {
+                  setIsTrackModalOpen(true);
+                  fetchTrackedOrder(trackedOrder.id);
+                }}
+                className="mb-4 sm:mb-6 p-3.5 rounded-2xl bg-white dark:bg-slate-800/80 border border-primary/25 shadow-xs flex items-center justify-between gap-3 cursor-pointer hover:border-primary/50 transition-all"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary font-black text-sm flex items-center justify-center shrink-0">
+                    #{trackedOrder.nomorAntrian}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-extrabold text-dark truncate">
+                      Pesanan Anda ({trackedOrder.namaPembeli})
+                    </p>
+                    <p className="text-[11px] font-semibold mt-0.5 flex items-center gap-1.5">
+                      {trackedOrder.statusPesanan === 'selesai' ? (
+                        <span className="text-emerald-600 dark:text-emerald-400">● Selesai &amp; Siap Diambil!</span>
+                      ) : (
+                        <span className="text-amber-600 dark:text-amber-400">● Sedang Diproses di Dapur</span>
+                      )}
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[11px] font-bold text-primary shrink-0 px-2.5 py-1 rounded-lg bg-primary/10">
+                  Lacak
+                </span>
+              </div>
+            )}
 
             {/* Search & Category Filter */}
             <div className="mb-4 sm:mb-6 space-y-3">
@@ -828,15 +931,15 @@ const OrderOnline = () => {
                   </button>
                 )}
                 <button
-                  disabled={cart.length === 0}
+                  disabled={cart.length === 0 || !storeStatus.isStoreOpen}
                   onClick={handleProceedToPayment}
                   className={`flex-1 py-3 rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                    cart.length === 0
+                    cart.length === 0 || !storeStatus.isStoreOpen
                       ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
                       : 'bg-gradient-to-r from-primary to-rose-500 text-white shadow-md shadow-primary/25 hover:shadow-lg hover:-translate-y-0.5 active:scale-95'
                   }`}
                 >
-                  <span>Bayar via QRIS</span>
+                  <span>{storeStatus.isStoreOpen ? 'Bayar via QRIS' : 'Warung Tutup'}</span>
                   <ArrowRight size={16} />
                 </button>
               </div>
@@ -934,13 +1037,18 @@ const OrderOnline = () => {
                 Batalkan
               </button>
               <button
+                disabled={!storeStatus.isStoreOpen}
                 onClick={() => {
                   setIsCartMobileOpen(false);
                   handleProceedToPayment();
                 }}
-                className="px-5 py-2.5 bg-gradient-to-r from-primary to-rose-500 text-white rounded-xl font-bold text-xs shadow-md cursor-pointer active:scale-95"
+                className={`px-5 py-2.5 rounded-xl font-bold text-xs shadow-md ${
+                  !storeStatus.isStoreOpen
+                    ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                    : 'bg-gradient-to-r from-primary to-rose-500 text-white cursor-pointer active:scale-95'
+                }`}
               >
-                Lanjut ke QRIS
+                {storeStatus.isStoreOpen ? 'Lanjut ke QRIS' : 'Warung Tutup'}
               </button>
             </div>
           </div>
@@ -1294,16 +1402,101 @@ const OrderOnline = () => {
             </div>
 
             {/* Close / New Order */}
-            <div className="pt-1">
+            <div className="pt-1 flex gap-2">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => {
+                  setIsSuccessModalOpen(false);
+                  setIsTrackModalOpen(true);
+                  if (successOrder?.id) fetchTrackedOrder(successOrder.id);
+                }}
+              >
+                Lacak Status
+              </Button>
               <Button 
-                variant="outline" 
-                className="w-full"
+                variant="primary" 
+                className="flex-1"
                 onClick={handleCloseSuccessModal}
               >
                 Pesan Menu Lain
               </Button>
             </div>
           </div>
+        )}
+      </Modal>
+
+      {/* ===== Modal Lacak Status Pesanan ===== */}
+      <Modal
+        isOpen={isTrackModalOpen}
+        onClose={() => setIsTrackModalOpen(false)}
+        title="Status Pesanan Anda"
+        size="sm"
+      >
+        {trackedOrder ? (
+          <div className="space-y-4">
+            <div className="p-4 rounded-2xl bg-gray-50 dark:bg-slate-800/70 border border-gray-200 dark:border-slate-700 text-center">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Nomor Antrean</p>
+              <p className="text-3xl font-black text-primary mt-0.5">#{trackedOrder.nomorAntrian}</p>
+              <div className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border">
+                {trackedOrder.statusPesanan === 'selesai' ? (
+                  <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                    <CheckCircle2 size={14} /> Selesai &amp; Siap Diambil
+                  </span>
+                ) : (
+                  <span className="text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                    <Clock size={14} /> Sedang Diproses di Dapur
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="bg-gray-50 dark:bg-slate-800/50 rounded-xl p-3.5 text-xs space-y-1.5 border border-gray-200/80 dark:border-slate-700">
+              <div className="flex justify-between font-bold text-dark">
+                <span>Pemesan:</span>
+                <span>{trackedOrder.namaPembeli}</span>
+              </div>
+              <div className="border-t border-gray-200 dark:border-slate-700 my-1" />
+              {trackedOrder.detailPesanan?.map((item, idx) => (
+                <div key={idx} className="flex justify-between text-gray-600 dark:text-slate-300">
+                  <span>{item.produk?.namaProduk} x{item.jumlah}</span>
+                  <span>{formatRupiah(item.subtotal)}</span>
+                </div>
+              ))}
+              {trackedOrder.catatan && (
+                <div className="pt-1.5 text-[11px] text-amber-700 dark:text-amber-400">
+                  <strong>Catatan:</strong> {trackedOrder.catatan}
+                </div>
+              )}
+              <div className="border-t border-gray-200 dark:border-slate-700 pt-2 flex justify-between font-black text-dark text-sm">
+                <span>Total:</span>
+                <span className="text-primary">{formatRupiah(trackedOrder.totalHarga)}</span>
+              </div>
+            </div>
+
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                icon={RefreshCw}
+                isLoading={isTrackingLoading}
+                onClick={() => fetchTrackedOrder(trackedOrder.id)}
+                className="flex-1"
+              >
+                Cek Ulang
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setIsTrackModalOpen(false)}
+                className="flex-1"
+              >
+                Tutup
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-center text-gray-500 py-6">Tidak ada pesanan aktif yang dilacak.</p>
         )}
       </Modal>
     </div>

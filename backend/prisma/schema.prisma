@@ -114,6 +114,7 @@ model PengaturanToko {
   jamTutup   String   @default("21:00") @map("jam_tutup") @db.VarChar(5)
   qrisImage  String?  @map("qris_image") @db.VarChar(500)
   noWaToko   String?  @map("no_wa_toko") @db.VarChar(25)
+  alamatToko String?  @map("alamat_toko") @db.VarChar(255)
   updatedAt  DateTime @updatedAt @map("updated_at")
 
   @@map("pengaturan_toko")
