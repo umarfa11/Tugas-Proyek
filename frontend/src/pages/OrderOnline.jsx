@@ -463,7 +463,7 @@ const OrderOnline = () => {
   const handleShareBuktiTransferWA = (order) => {
     if (!order) return;
     const pesan = buildBuktiTransferMessage(order);
-    const waUrl = `https://wa.me/${storeWaNumber}?text=${encodeURIComponent(pesan)}`;
+    const waUrl = `https://api.whatsapp.com/send?phone=${storeWaNumber}&text=${encodeURIComponent(pesan)}`;
     window.open(waUrl, '_blank', 'noopener,noreferrer');
   };
 
