@@ -1,16 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import ThemeToggle from './ThemeToggle';
-import { WifiOff, Wifi, Download, CheckCircle2, ChefHat } from 'lucide-react';
+import { WifiOff, Download, CheckCircle2, ChefHat, BellRing, X } from 'lucide-react';
 import { usePWAStatus } from '../services/pwaService';
 import useAuthStore from '../store/authStore';
 import api from '../services/api';
+import { playNotificationBeep } from '../utils/notificationSound';
 
 const AdminLayout = ({ children }) => {
+  const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
   const { isOnline, isInstallable, installPWA } = usePWAStatus();
   const [showOnlineToast, setShowOnlineToast] = useState(false);
   const [prevOnlineState, setPrevOnlineState] = useState(isOnline);
+  const [newOrderToast, setNewOrderToast] = useState(null);
+  const knownOrderIdsRef = useRef(null);
 
   useEffect(() => {
     if (!prevOnlineState && isOnline) {
@@ -48,6 +53,57 @@ const AdminLayout = ({ children }) => {
     };
   }, [isAuthenticated, user?.role]);
 
+  // Pantau antrean baru secara global di seluruh halaman kasir/admin (bukan hanya di Monitor Antrian)
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    let toastTimer = null;
+    const checkIncomingOrders = async () => {
+      if (!navigator.onLine || document.visibilityState !== 'visible') return;
+      try {
+        const res = await api.get('/pesanan/antrian');
+        const list = Array.isArray(res.data) ? res.data : [];
+
+        if (knownOrderIdsRef.current !== null) {
+          const newOrders = list.filter((order) => !knownOrderIdsRef.current.has(order.id));
+          if (newOrders.length > 0) {
+            const soundOn = localStorage.getItem('bakso_antrian_sound') !== 'false';
+            if (soundOn) {
+              playNotificationBeep();
+            }
+            const latest = newOrders[newOrders.length - 1];
+            setNewOrderToast({
+              count: newOrders.length,
+              nomorAntrian: latest.nomorAntrian,
+              namaPembeli: latest.namaPembeli,
+              tipePesanan: latest.tipePesanan
+            });
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => setNewOrderToast(null), 8000);
+          }
+        }
+        knownOrderIdsRef.current = new Set(list.map((order) => order.id));
+      } catch {
+        // Abaikan error polling sementara
+      }
+    };
+
+    checkIncomingOrders();
+    const interval = setInterval(checkIncomingOrders, 10000);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') checkIncomingOrders();
+    };
+    window.addEventListener('focus', checkIncomingOrders);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      clearInterval(interval);
+      if (toastTimer) clearTimeout(toastTimer);
+      window.removeEventListener('focus', checkIncomingOrders);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [isAuthenticated]);
+
   return (
     <div className="min-h-screen bg-light">
       {/* Offline Alert Banner */}
@@ -63,6 +119,43 @@ const AdminLayout = ({ children }) => {
         <div className="bg-emerald-600 text-white px-4 py-2.5 text-xs sm:text-sm font-medium flex items-center justify-center gap-2 sticky top-0 z-50 shadow-md">
           <CheckCircle2 size={16} className="shrink-0" />
           <span>Koneksi internet kembali normal. Data tersinkronisasi otomatis.</span>
+        </div>
+      )}
+
+      {/* Global Incoming Order Toast */}
+      {newOrderToast && (
+        <div className="fixed top-4 right-4 z-50 max-w-sm w-[calc(100%-2rem)] bg-white dark:bg-slate-800 border-2 border-primary shadow-2xl rounded-2xl p-3.5 flex items-start gap-3 animate-fade-in">
+          <div className="w-10 h-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
+            <BellRing size={20} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-black text-dark">
+              {newOrderToast.count > 1
+                ? `${newOrderToast.count} Pesanan Baru Masuk!`
+                : `Pesanan Baru #${newOrderToast.nomorAntrian} Masuk!`}
+            </p>
+            <p className="text-[11px] text-gray-500 truncate mt-0.5">
+              {newOrderToast.namaPembeli} • {newOrderToast.tipePesanan === 'online' ? 'Order Online' : 'Kasir POS'}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setNewOrderToast(null);
+                navigate('/admin/antrian');
+              }}
+              className="mt-2 inline-flex items-center px-2.5 py-1 rounded-lg bg-primary text-white text-[11px] font-bold hover:bg-primary/90 transition-colors cursor-pointer"
+            >
+              Lihat Antrian
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => setNewOrderToast(null)}
+            className="text-gray-400 hover:text-dark p-1 cursor-pointer"
+            aria-label="Tutup notifikasi"
+          >
+            <X size={15} />
+          </button>
         </div>
       )}
 

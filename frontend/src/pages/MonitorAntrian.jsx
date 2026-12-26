@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   ListOrdered, Clock, CheckCircle2, 
   RefreshCw, User, Timer, Soup, MessageCircle, Smartphone, Phone,
@@ -7,6 +7,7 @@ import {
 import Button from '../components/ui/Button';
 import Modal from '../components/ui/Modal';
 import api from '../services/api';
+import { playNotificationBeep } from '../utils/notificationSound';
 
 const MonitorAntrian = () => {
   const [antrian, setAntrian] = useState([]);
@@ -16,36 +17,6 @@ const MonitorAntrian = () => {
   const [isCanceling, setIsCanceling] = useState(false);
   const [previewBuktiUrl, setPreviewBuktiUrl] = useState(null);
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('bakso_antrian_sound') !== 'false');
-  const knownOrderIdsRef = useRef(null);
-
-  const playNotificationBeep = useCallback(() => {
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const now = ctx.currentTime;
-
-      const playTone = (freq, startOffset, duration) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now + startOffset);
-        gain.gain.setValueAtTime(0.001, now + startOffset);
-        gain.gain.exponentialRampToValueAtTime(0.2, now + startOffset + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + startOffset);
-        osc.stop(now + startOffset + duration);
-      };
-
-      playTone(880, 0, 0.16);
-      playTone(1174.66, 0.15, 0.25);
-      setTimeout(() => ctx.close().catch(() => {}), 600);
-    } catch {
-      // Abaikan jika browser memblokir autoplay audio sebelum interaksi
-    }
-  }, []);
 
   const toggleSound = () => {
     setSoundEnabled((prev) => {
@@ -60,21 +31,13 @@ const MonitorAntrian = () => {
     try {
       const res = await api.get('/pesanan/antrian');
       const list = Array.isArray(res.data) ? res.data : [];
-
-      if (knownOrderIdsRef.current !== null) {
-        const hasNewOrder = list.some((order) => !knownOrderIdsRef.current.has(order.id));
-        if (hasNewOrder && soundEnabled) {
-          playNotificationBeep();
-        }
-      }
-      knownOrderIdsRef.current = new Set(list.map((order) => order.id));
       setAntrian(list);
     } catch (err) {
       console.error('Error fetching antrian:', err);
     } finally {
       setIsLoading(false);
     }
-  }, [soundEnabled, playNotificationBeep]);
+  }, []);
 
   useEffect(() => {
     fetchAntrian();

@@ -151,7 +151,7 @@ export const buildRiwayatPdfBytes = ({ data, stats, filterInfo, metodeLabel }) =
   page.rectFill(MARGIN_X, y - 4, CONTENT_W, 4, 1.0, 0.42, 0.42);
   y -= 22;
 
-  page.text('LAPORAN RIWAYAT PENJUALAN - BAKSOKU', MARGIN_X, y, 14, {
+  page.text('LAPORAN RIWAYAT TRANSAKSI - BAKSOKU', MARGIN_X, y, 14, {
     bold: true,
     color: [0.18, 0.2, 0.21],
   });
@@ -216,7 +216,7 @@ export const buildRiwayatPdfBytes = ({ data, stats, filterInfo, metodeLabel }) =
       pages.push(page);
       page = createPageBuilder();
       y = PAGE_H - MARGIN_TOP;
-      page.text('LAPORAN RIWAYAT PENJUALAN - BAKSOKU (Lanjutan)', MARGIN_X, y - 10, 10, {
+      page.text('LAPORAN RIWAYAT TRANSAKSI - BAKSOKU (Lanjutan)', MARGIN_X, y - 10, 10, {
         bold: true,
         color: [0.35, 0.38, 0.44],
       });
