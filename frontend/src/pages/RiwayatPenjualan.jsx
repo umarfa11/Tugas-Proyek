@@ -219,7 +219,7 @@ const RiwayatPenjualan = () => {
   // Export to Excel (dilengkapi ringkasan total jumlah transaksi & pendapatan)
   const exportToExcel = () => {
     const headerRows = [
-      ['LAPORAN RIWAYAT PENJUALAN - BAKSOKU'],
+      ['LAPORAN RIWAYAT TRANSAKSI - BAKSOKU'],
       ['Periode', filterPeriodeLabel],
       ['Metode Pembayaran', filterMetodeLabel],
       ['Tanggal Export', formatDate(new Date())],
@@ -272,7 +272,7 @@ const RiwayatPenjualan = () => {
 
     const ws = XLSX.utils.aoa_to_sheet([...headerRows, ...dataRows, totalRow]);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Riwayat Penjualan");
+    XLSX.utils.book_append_sheet(wb, ws, "Riwayat Transaksi");
 
     // Atur lebar kolom agar rapi
     const wscols = [
@@ -318,7 +318,7 @@ const RiwayatPenjualan = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-dark">Riwayat Penjualan</h1>
+          <h1 className="text-2xl font-bold text-dark">Riwayat Transaksi</h1>
           <p className="text-gray-400 text-sm mt-1">Lihat rekap seluruh transaksi yang sudah selesai</p>
         </div>
       </div>

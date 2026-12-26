@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   ListOrdered, Clock, CheckCircle2, 
   RefreshCw, User, Timer, Soup, MessageCircle, Smartphone, Phone,
-  Check, Utensils, XCircle, AlertTriangle, Volume2, VolumeX
+  Check, Utensils, XCircle, AlertTriangle, Volume2, VolumeX, Image as ImageIcon
 } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Modal from '../components/ui/Modal';
@@ -14,6 +14,7 @@ const MonitorAntrian = () => {
   const [updatingId, setUpdatingId] = useState(null);
   const [cancelingItem, setCancelingItem] = useState(null);
   const [isCanceling, setIsCanceling] = useState(false);
+  const [previewBuktiUrl, setPreviewBuktiUrl] = useState(null);
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('bakso_antrian_sound') !== 'false');
   const knownOrderIdsRef = useRef(null);
 
@@ -336,6 +337,35 @@ const MonitorAntrian = () => {
                     </div>
                   )}
 
+                  {item.buktiTransferUrl && (
+                    <div className="mt-3 px-3.5 py-2.5 bg-emerald-50/70 dark:bg-emerald-500/10 rounded-xl border border-emerald-200/80 dark:border-emerald-500/30 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <img
+                          src={item.buktiTransferUrl}
+                          alt="Bukti Transfer"
+                          className="w-10 h-10 rounded-lg object-cover border border-emerald-200 shrink-0 cursor-pointer"
+                          onClick={() => setPreviewBuktiUrl(item.buktiTransferUrl)}
+                        />
+                        <div className="min-w-0">
+                          <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-wider block">
+                            Bukti Transfer QRIS
+                          </span>
+                          <p className="text-xs text-gray-600 dark:text-slate-300 truncate">
+                            Screenshot dilampirkan pembeli
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewBuktiUrl(item.buktiTransferUrl)}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                      >
+                        <ImageIcon size={13} />
+                        <span>Lihat Bukti</span>
+                      </button>
+                    </div>
+                  )}
+
                   {/* TOTAL TAGIHAN & STATUS PEMBAYARAN */}
                   <div className="mt-3 flex items-center justify-between px-3.5 py-2.5 bg-gray-50 rounded-xl border border-gray-200/80">
                     <div>
@@ -393,6 +423,34 @@ const MonitorAntrian = () => {
           ))}
         </div>
       )}
+
+      {/* Modal Preview Bukti Transfer */}
+      <Modal
+        isOpen={!!previewBuktiUrl}
+        onClose={() => setPreviewBuktiUrl(null)}
+        title="Screenshot Bukti Transfer QRIS"
+        size="sm"
+      >
+        {previewBuktiUrl && (
+          <div className="space-y-4 text-center">
+            <div className="rounded-2xl overflow-hidden border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 p-2">
+              <img
+                src={previewBuktiUrl}
+                alt="Bukti Transfer QRIS"
+                className="w-full max-h-[65vh] object-contain rounded-xl mx-auto"
+              />
+            </div>
+            <Button
+              type="button"
+              variant="primary"
+              className="w-full"
+              onClick={() => setPreviewBuktiUrl(null)}
+            >
+              Tutup
+            </Button>
+          </div>
+        )}
+      </Modal>
 
       {/* Modal Konfirmasi Batalkan Pesanan */}
       <Modal

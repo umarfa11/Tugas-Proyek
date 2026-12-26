@@ -48,6 +48,9 @@ const OrderOnline = () => {
   const [storeWaNumber, setStoreWaNumber] = useState(ADMIN_WA_NUMBER);
   const [storeStatus, setStoreStatus] = useState({
     isStoreOpen: true,
+    orderOnlineOpen: true,
+    wajibBuktiTransfer: false,
+    closedReason: null,
     autoJadwal: false,
     jamBuka: '08:00',
     jamTutup: '21:00'
@@ -108,6 +111,9 @@ const OrderOnline = () => {
         setQrisImage(res.data?.qrisImage || null);
         setStoreStatus({
           isStoreOpen: res.data?.isStoreOpen !== false,
+          orderOnlineOpen: res.data?.orderOnlineOpen !== false,
+          wajibBuktiTransfer: Boolean(res.data?.wajibBuktiTransfer),
+          closedReason: res.data?.closedReason || null,
           autoJadwal: Boolean(res.data?.autoJadwal),
           jamBuka: res.data?.jamBuka || '08:00',
           jamTutup: res.data?.jamTutup || '21:00'
@@ -358,20 +364,30 @@ const OrderOnline = () => {
       return;
     }
 
+    if (storeStatus.wajibBuktiTransfer && !buktiFile && !buktiUrl) {
+      setPaymentError('Wajib mengunggah screenshot bukti transfer QRIS terlebih dahulu.');
+      return;
+    }
+
     setIsSubmitting(true);
     setPaymentError('');
 
     try {
-      // Jika pelanggan melampirkan screenshot bukti transfer, unggah dulu untuk disematkan di pesan WA
+      // Jika pelanggan melampirkan screenshot bukti transfer, unggah dulu untuk disematkan di pesan WA & antrian
       let uploadedBuktiUrl = buktiUrl;
       if (buktiFile && !uploadedBuktiUrl) {
         uploadedBuktiUrl = await uploadBuktiFileToServer(buktiFile);
+        if (storeStatus.wajibBuktiTransfer && !uploadedBuktiUrl) {
+          setIsSubmitting(false);
+          return;
+        }
       }
 
       const payload = {
         namaPembeli: customerName,
         nomorHp: customerPhone,
         catatan: catatan.trim() || undefined,
+        buktiTransferUrl: uploadedBuktiUrl || undefined,
         items: cart.map(item => ({ produkId: item.produkId, jumlah: item.jumlah }))
       };
 
@@ -603,10 +619,16 @@ const OrderOnline = () => {
                     Warung Sedang Tutup
                   </h3>
                   <p className="text-xs text-rose-600/90 dark:text-rose-200/80 mt-0.5 leading-relaxed">
-                    Pemesanan online sementara tidak dapat dilakukan.
-                    {storeStatus.autoJadwal
-                      ? ` Jam buka warung: ${storeStatus.jamBuka} - ${storeStatus.jamTutup} WIB.`
-                      : ' Silakan kembali lagi saat warung sudah buka.'}
+                    {storeStatus.closedReason === 'manual'
+                      ? 'Order Online sedang ditutup sementara oleh admin warung. Silakan coba lagi beberapa saat lagi.'
+                      : (
+                        <>
+                          Pemesanan online sementara tidak dapat dilakukan.
+                          {storeStatus.autoJadwal
+                            ? ` Jam buka warung: ${storeStatus.jamBuka} - ${storeStatus.jamTutup} WIB.`
+                            : ' Silakan kembali lagi saat warung sudah buka.'}
+                        </>
+                      )}
                   </p>
                 </div>
               </div>
@@ -1196,16 +1218,23 @@ const OrderOnline = () => {
             <p className="font-bold text-dark">Langkah Pembayaran:</p>
             <p>1. Scan QRIS di atas dengan aplikasi e-wallet / mobile banking.</p>
             <p>2. Transfer tepat: <strong className="text-primary">{formatRupiah(totalHarga)}</strong> dan screenshot bukti transfer.</p>
-            <p>3. Upload screenshot bukti transfer di bawah ini (opsional) lalu klik konfirmasi.</p>
+            <p>3. Upload screenshot bukti transfer di bawah ini ({storeStatus.wajibBuktiTransfer ? 'wajib' : 'opsional'}) lalu klik konfirmasi.</p>
             <p>4. Setelah pesanan masuk, kirim bukti transfer via WhatsApp ke Admin (<strong>{storeWaDisplay}</strong>).</p>
           </div>
 
           {/* Upload Screenshot Bukti Transfer */}
-          <div className="bg-gray-50 p-3.5 rounded-2xl border border-dashed border-gray-300 text-left">
+          <div className={`bg-gray-50 p-3.5 rounded-2xl border border-dashed text-left ${
+            storeStatus.wajibBuktiTransfer && !buktiPreview ? 'border-amber-400' : 'border-gray-300'
+          }`}>
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold text-dark flex items-center gap-1.5">
                 <ImageIcon size={14} className="text-emerald-500" />
                 Screenshot Bukti Transfer
+                {storeStatus.wajibBuktiTransfer ? (
+                  <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-extrabold">WAJIB</span>
+                ) : (
+                  <span className="text-[10px] font-normal text-gray-400">(Opsional)</span>
+                )}
               </span>
               <span className="text-[10px] text-gray-400">JPG/PNG · Maks 5MB</span>
             </div>
@@ -1252,9 +1281,9 @@ const OrderOnline = () => {
 
           {/* Konfirmasi Bayar */}
           <button
-            disabled={isSubmitting || isUploadingBukti}
+            disabled={isSubmitting || isUploadingBukti || (storeStatus.wajibBuktiTransfer && !buktiFile && !buktiUrl)}
             onClick={handleSubmitOrder}
-            className="w-full py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl font-black text-sm shadow-md shadow-emerald-600/20 hover:shadow-lg transition-all active:scale-95 disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl font-black text-sm shadow-md shadow-emerald-600/20 hover:shadow-lg transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
           >
             {isSubmitting || isUploadingBukti ? (
               <div className="w-5 h-5 border-3 border-white/30 border-t-white rounded-full animate-spin" />

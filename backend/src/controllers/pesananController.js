@@ -192,6 +192,11 @@ const createPesananOnline = async (req, res) => {
   try {
     const openStatus = await getStoreOpenStatus();
     if (!openStatus.isStoreOpen) {
+      if (openStatus.closedReason === 'manual') {
+        return res.status(400).json({
+          message: 'Maaf, Order Online sedang ditutup sementara oleh admin warung.'
+        });
+      }
       const infoJam = openStatus.autoJadwal
         ? ` (Buka pukul ${openStatus.jamBuka} - ${openStatus.jamTutup} WIB)`
         : '';
@@ -200,10 +205,16 @@ const createPesananOnline = async (req, res) => {
       });
     }
 
-    const { namaPembeli, nomorHp, items, catatan } = req.body;
+    const { namaPembeli, nomorHp, items, catatan, buktiTransferUrl } = req.body;
 
     if (!namaPembeli || !nomorHp || !items || !Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ message: 'Nama, nomor WhatsApp, dan menu pesanan wajib diisi' });
+    }
+
+    if (openStatus.wajibBuktiTransfer && !String(buktiTransferUrl || '').trim()) {
+      return res.status(400).json({
+        message: 'Wajib mengunggah screenshot bukti transfer QRIS terlebih dahulu'
+      });
     }
 
     // Anti-spam: cegah spam/duplikasi order dari nomor HP yang sama dalam 30 detik terakhir
@@ -279,6 +290,7 @@ const createPesananOnline = async (req, res) => {
           nomorHp: String(nomorHp).trim(),
           tipePesanan: 'online',
           catatan: catatan ? String(catatan).trim() || null : null,
+          buktiTransferUrl: buktiTransferUrl ? String(buktiTransferUrl).trim() || null : null,
           totalHarga: Number(totalHarga),
           statusPesanan: 'diproses',
           detailPesanan: {
@@ -333,11 +345,34 @@ const cekStatusPesanan = async (req, res) => {
     const { id } = req.params;
     const pesanan = await prisma.pesanan.findUnique({
       where: { id: parseInt(id) },
-      include: {
+      select: {
+        id: true,
+        nomorAntrian: true,
+        namaPembeli: true,
+        tipePesanan: true,
+        catatan: true,
+        totalHarga: true,
+        statusPesanan: true,
+        enteredAt: true,
+        completedAt: true,
         detailPesanan: {
-          include: { produk: true }
+          select: {
+            jumlah: true,
+            subtotal: true,
+            produk: {
+              select: {
+                namaProduk: true,
+                harga: true
+              }
+            }
+          }
         },
-        pembayaran: true
+        pembayaran: {
+          select: {
+            metodeBayar: true,
+            statusPembayaran: true
+          }
+        }
       }
     });
 

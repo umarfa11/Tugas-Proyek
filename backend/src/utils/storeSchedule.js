@@ -48,21 +48,26 @@ const getStoreSchedule = async () => {
     autoJadwal: setting.autoJadwal,
     jamBuka: setting.jamBuka,
     jamTutup: setting.jamTutup,
-    isWithinHours
+    isWithinHours,
+    orderOnlineOpen: setting.orderOnlineOpen !== false,
+    wajibBuktiTransfer: Boolean(setting.wajibBuktiTransfer)
   };
 };
 
 const getStoreOpenStatus = async () => {
   const schedule = await getStoreSchedule();
+  if (!schedule.orderOnlineOpen) {
+    return { ...schedule, isStoreOpen: false, closedReason: 'manual' };
+  }
   if (schedule.autoJadwal) {
-    return { ...schedule, isStoreOpen: schedule.isWithinHours };
+    return { ...schedule, isStoreOpen: schedule.isWithinHours, closedReason: schedule.isWithinHours ? null : 'schedule' };
   }
   const [totalKasir, activeKasir] = await Promise.all([
     prisma.user.count({ where: { role: 'kasir' } }),
     prisma.user.count({ where: { role: 'kasir', isActive: true } })
   ]);
   const isStoreOpen = totalKasir === 0 ? true : activeKasir > 0;
-  return { ...schedule, isStoreOpen };
+  return { ...schedule, isStoreOpen, closedReason: isStoreOpen ? null : 'kasir' };
 };
 
 module.exports = {

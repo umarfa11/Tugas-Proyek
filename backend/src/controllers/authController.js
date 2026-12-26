@@ -439,6 +439,9 @@ const getQrisToko = async (req, res) => {
       noWaToko: setting?.noWaToko || null,
       alamatToko: setting?.alamatToko || null,
       isStoreOpen: openStatus.isStoreOpen,
+      orderOnlineOpen: openStatus.orderOnlineOpen,
+      wajibBuktiTransfer: openStatus.wajibBuktiTransfer,
+      closedReason: openStatus.closedReason,
       autoJadwal: openStatus.autoJadwal,
       jamBuka: openStatus.jamBuka,
       jamTutup: openStatus.jamTutup
@@ -509,6 +512,41 @@ const updateQrisToko = async (req, res) => {
   }
 };
 
+const updateOrderOnlineSettings = async (req, res) => {
+  try {
+    const { orderOnlineOpen, wajibBuktiTransfer } = req.body;
+    const current = await getStoreSchedule();
+
+    const nextOrderOnlineOpen = typeof orderOnlineOpen === 'boolean' ? orderOnlineOpen : current.orderOnlineOpen;
+    const nextWajibBukti = typeof wajibBuktiTransfer === 'boolean' ? wajibBuktiTransfer : current.wajibBuktiTransfer;
+
+    await prisma.pengaturanToko.upsert({
+      where: { id: 1 },
+      update: {
+        orderOnlineOpen: nextOrderOnlineOpen,
+        wajibBuktiTransfer: nextWajibBukti
+      },
+      create: {
+        id: 1,
+        autoJadwal: false,
+        jamBuka: '08:00',
+        jamTutup: '21:00',
+        orderOnlineOpen: nextOrderOnlineOpen,
+        wajibBuktiTransfer: nextWajibBukti
+      }
+    });
+
+    const openStatus = await getStoreOpenStatus();
+    res.status(200).json({
+      message: 'Pengaturan Order Online berhasil diperbarui',
+      ...openStatus
+    });
+  } catch (error) {
+    console.error('Error updating order online settings:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
 module.exports = {
   register,
   login,
@@ -521,5 +559,6 @@ module.exports = {
   getJadwalToko,
   updateJadwalToko,
   getQrisToko,
-  updateQrisToko
+  updateQrisToko,
+  updateOrderOnlineSettings
 };

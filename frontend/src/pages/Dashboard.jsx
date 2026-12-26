@@ -5,7 +5,7 @@ import {
 } from 'recharts';
 import {
   Soup, ShoppingCart, ListOrdered, History, ArrowRight, TrendingUp, DollarSign, Activity, ChevronDown,
-  QrCode, Upload, Trash2, CheckCircle2, Phone, MapPin
+  QrCode, Upload, Trash2, CheckCircle2, Phone, MapPin, Power
 } from 'lucide-react';
 import useAuthStore from '../store/authStore';
 import Modal from '../components/ui/Modal';
@@ -36,6 +36,9 @@ const Dashboard = () => {
   const [noWaInput, setNoWaInput] = useState('');
   const [alamatToko, setAlamatToko] = useState('');
   const [alamatInput, setAlamatInput] = useState('');
+  const [orderOnlineOpen, setOrderOnlineOpen] = useState(true);
+  const [wajibBuktiTransfer, setWajibBuktiTransfer] = useState(false);
+  const [isTogglingOnline, setIsTogglingOnline] = useState(false);
   const [isQrisModalOpen, setIsQrisModalOpen] = useState(false);
   const [qrisFile, setQrisFile] = useState(null);
   const [qrisPreview, setQrisPreview] = useState(null);
@@ -71,6 +74,8 @@ const Dashboard = () => {
         setQrisImage(resQris.data?.qrisImage || null);
         setNoWaToko(resQris.data?.noWaToko || '');
         setAlamatToko(resQris.data?.alamatToko || '');
+        setOrderOnlineOpen(resQris.data?.orderOnlineOpen !== false);
+        setWajibBuktiTransfer(Boolean(resQris.data?.wajibBuktiTransfer));
 
         const riwayat = Array.isArray(resRiwayat.data) ? resRiwayat.data : [];
 
@@ -199,6 +204,29 @@ const Dashboard = () => {
     }
   }, [chartFilter, rawRiwayat]);
 
+  const handleToggleOrderOnline = async () => {
+    setIsTogglingOnline(true);
+    try {
+      const next = !orderOnlineOpen;
+      const res = await api.patch('/auth/order-online-status', { orderOnlineOpen: next });
+      setOrderOnlineOpen(res.data.orderOnlineOpen !== false);
+    } catch (err) {
+      alert(err.response?.data?.message || 'Gagal mengubah status Order Online');
+    } finally {
+      setIsTogglingOnline(false);
+    }
+  };
+
+  const handleToggleWajibBukti = async () => {
+    try {
+      const next = !wajibBuktiTransfer;
+      const res = await api.patch('/auth/order-online-status', { wajibBuktiTransfer: next });
+      setWajibBuktiTransfer(Boolean(res.data.wajibBuktiTransfer));
+    } catch (err) {
+      setQrisNotice(err.response?.data?.message || 'Gagal mengubah pengaturan bukti transfer');
+    }
+  };
+
   const handleOpenQrisModal = () => {
     setQrisFile(null);
     setQrisPreview(qrisImage ? (qrisImage.startsWith('http') ? qrisImage : `/uploads/${qrisImage}`) : null);
@@ -283,14 +311,26 @@ const Dashboard = () => {
           </p>
         </div>
 
-        <Button
-          variant="outline"
-          icon={QrCode}
-          onClick={handleOpenQrisModal}
-          className="self-start sm:self-auto"
-        >
-          Pengaturan Toko
-        </Button>
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <Button
+            variant="outline"
+            icon={Power}
+            isLoading={isTogglingOnline}
+            onClick={handleToggleOrderOnline}
+            className={orderOnlineOpen
+              ? 'border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-500/30 dark:text-emerald-400'
+              : 'border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400'}
+          >
+            Order Online: {orderOnlineOpen ? 'Buka' : 'Tutup'}
+          </Button>
+          <Button
+            variant="outline"
+            icon={QrCode}
+            onClick={handleOpenQrisModal}
+          >
+            Pengaturan Toko
+          </Button>
+        </div>
       </div>
 
       {/* Summary Cards */}
@@ -569,6 +609,27 @@ const Dashboard = () => {
               onChange={(e) => setAlamatInput(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm text-dark focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
             />
+          </div>
+
+          {/* Toggle Wajib Upload Bukti Transfer Order Online */}
+          <div className="p-3 rounded-xl bg-gray-50 dark:bg-slate-800/60 border border-gray-200 dark:border-slate-700 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold text-dark">Wajib Upload Bukti Transfer</p>
+              <p className="text-[11px] text-gray-500">
+                {wajibBuktiTransfer ? 'Aktif: Pembeli wajib upload screenshot QRIS.' : 'Nonaktif (Opsional): Cocok untuk testing / cepat.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleToggleWajibBukti}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
+                wajibBuktiTransfer
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-slate-200'
+              }`}
+            >
+              {wajibBuktiTransfer ? 'ON (Wajib)' : 'OFF (Opsional)'}
+            </button>
           </div>
 
           {/* Pratinjau QRIS */}

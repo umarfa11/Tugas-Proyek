@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Plus, Trash2, AlertTriangle, ShieldCheck, User, Pencil, Lock, Unlock, Power, Clock, Save } from 'lucide-react';
+import { Users, Plus, Trash2, AlertTriangle, ShieldCheck, User, Pencil, Lock, Unlock, Power, Clock, Save, Smartphone } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Modal from '../components/ui/Modal';
@@ -24,9 +24,29 @@ const KelolaUser = () => {
     autoJadwal: false,
     jamBuka: '08:00',
     jamTutup: '21:00',
-    isWithinHours: true
+    isWithinHours: true,
+    orderOnlineOpen: true
   });
   const [isSavingJadwal, setIsSavingJadwal] = useState(false);
+  const [isTogglingOrderOnline, setIsTogglingOrderOnline] = useState(false);
+
+  const handleToggleOrderOnline = async () => {
+    setIsTogglingOrderOnline(true);
+    setStatusNotice(null);
+    try {
+      const next = !jadwal.orderOnlineOpen;
+      const res = await api.patch('/auth/order-online-status', { orderOnlineOpen: next });
+      setJadwal((prev) => ({ ...prev, orderOnlineOpen: res.data.orderOnlineOpen !== false }));
+      setStatusNotice({
+        type: next ? 'success' : 'warning',
+        text: next ? 'Sistem Order Online dibuka kembali.' : 'Sistem Order Online ditutup sementara.'
+      });
+    } catch (err) {
+      setStatusNotice({ type: 'error', text: err.response?.data?.message || 'Gagal mengubah status Order Online' });
+    } finally {
+      setIsTogglingOrderOnline(false);
+    }
+  };
 
   // Form states
   const [formData, setFormData] = useState({ nama: '', username: '', password: '', role: 'kasir' });
@@ -335,6 +355,42 @@ const KelolaUser = () => {
           </Button>
         </div>
       </form>
+
+      {/* Kontrol Manual Buka / Tutup Order Online */}
+      <div className="mb-6 bg-white rounded-2xl border border-gray-100 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3.5">
+          <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+            jadwal.orderOnlineOpen
+              ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+              : 'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400'
+          }`}>
+            <Smartphone size={22} />
+          </div>
+          <div>
+            <h2 className="font-bold text-dark text-sm sm:text-base">
+              Status Order Online (Manual)
+            </h2>
+            <p className="text-xs text-gray-500 mt-0.5">
+              {jadwal.orderOnlineOpen
+                ? 'Pelanggan dapat memesan via Order Online.'
+                : 'Order Online sedang ditutup sementara (kasir offline tetap bisa berjalan).'}
+            </p>
+          </div>
+        </div>
+        <Button
+          type="button"
+          variant={jadwal.orderOnlineOpen ? 'outline' : 'primary'}
+          size="sm"
+          icon={Power}
+          isLoading={isTogglingOrderOnline}
+          onClick={handleToggleOrderOnline}
+          className={jadwal.orderOnlineOpen
+            ? 'border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400 shrink-0'
+            : '!bg-emerald-600 hover:!bg-emerald-700 shrink-0'}
+        >
+          {jadwal.orderOnlineOpen ? 'Tutup Order Online' : 'Buka Order Online'}
+        </Button>
+      </div>
 
       {/* Status Notice */}
       {statusNotice && (

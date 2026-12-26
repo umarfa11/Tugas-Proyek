@@ -63,8 +63,9 @@ model Pesanan {
   namaPembeli   String         @map("nama_pembeli") @db.VarChar(100)
   nomorHp       String?        @map("nomor_hp") @db.VarChar(20)
   tipePesanan   String?        @default("offline") @map("tipe_pesanan") @db.VarChar(20)
-  catatan       String?        @db.Text
-  userId        Int?           @map("user_id")
+  catatan          String?        @db.Text
+  buktiTransferUrl String?        @map("bukti_transfer_url") @db.VarChar(500)
+  userId           Int?           @map("user_id")
   totalHarga    Decimal        @map("total_harga") @db.Decimal(10, 2)
   statusPesanan StatusPesanan  @map("status_pesanan")
   enteredAt     DateTime       @default(now()) @map("entered_at")
@@ -108,14 +109,16 @@ model Pembayaran {
 }
 
 model PengaturanToko {
-  id         Int      @id @default(1)
-  autoJadwal Boolean  @default(false) @map("auto_jadwal")
-  jamBuka    String   @default("08:00") @map("jam_buka") @db.VarChar(5)
-  jamTutup   String   @default("21:00") @map("jam_tutup") @db.VarChar(5)
-  qrisImage  String?  @map("qris_image") @db.VarChar(500)
-  noWaToko   String?  @map("no_wa_toko") @db.VarChar(25)
-  alamatToko String?  @map("alamat_toko") @db.VarChar(255)
-  updatedAt  DateTime @updatedAt @map("updated_at")
+  id                 Int      @id @default(1)
+  autoJadwal         Boolean  @default(false) @map("auto_jadwal")
+  jamBuka            String   @default("08:00") @map("jam_buka") @db.VarChar(5)
+  jamTutup           String   @default("21:00") @map("jam_tutup") @db.VarChar(5)
+  orderOnlineOpen    Boolean  @default(true) @map("order_online_open")
+  wajibBuktiTransfer Boolean  @default(false) @map("wajib_bukti_transfer")
+  qrisImage          String?  @map("qris_image") @db.VarChar(500)
+  noWaToko           String?  @map("no_wa_toko") @db.VarChar(25)
+  alamatToko         String?  @map("alamat_toko") @db.VarChar(255)
+  updatedAt          DateTime @updatedAt @map("updated_at")
 
   @@map("pengaturan_toko")
 }
