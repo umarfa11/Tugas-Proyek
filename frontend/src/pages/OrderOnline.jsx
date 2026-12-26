@@ -285,7 +285,7 @@ const OrderOnline = () => {
 
   // Upload bukti transfer ke backend (Cloudinary) secara aman
   const uploadBuktiFileToServer = async (file) => {
-    if (!file) return '';
+    if (!file) return { url: '', error: '' };
     setIsUploadingBukti(true);
     try {
       const formData = new FormData();
@@ -295,12 +295,13 @@ const OrderOnline = () => {
       });
       if (res.data?.url) {
         setBuktiUrl(res.data.url);
-        return res.data.url;
+        return { url: res.data.url, error: '' };
       }
-      return '';
+      return { url: '', error: 'Server tidak mengembalikan URL gambar bukti transfer.' };
     } catch (err) {
-      console.warn('Upload bukti transfer ke server gagal, lanjut pakai share lokal:', err?.message);
-      return '';
+      const msg = err.response?.data?.message || err?.message || 'Gagal mengunggah bukti transfer ke server.';
+      console.warn('Upload bukti transfer ke server gagal:', msg);
+      return { url: '', error: msg };
     } finally {
       setIsUploadingBukti(false);
     }
@@ -325,7 +326,7 @@ const OrderOnline = () => {
 
     // Jika dipilih di layar sukses setelah bayar, langsung unggah agar link siap dibagikan ke WA
     if (isSuccessModalOpen && successOrder) {
-      const uploadedUrl = await uploadBuktiFileToServer(file);
+      const { url: uploadedUrl } = await uploadBuktiFileToServer(file);
       if (uploadedUrl) {
         setSuccessOrder((prev) => (prev ? { ...prev, buktiTransferUrl: uploadedUrl } : prev));
       }
@@ -376,8 +377,10 @@ const OrderOnline = () => {
       // Jika pelanggan melampirkan screenshot bukti transfer, unggah dulu untuk disematkan di pesan WA & antrian
       let uploadedBuktiUrl = buktiUrl;
       if (buktiFile && !uploadedBuktiUrl) {
-        uploadedBuktiUrl = await uploadBuktiFileToServer(buktiFile);
+        const uploadRes = await uploadBuktiFileToServer(buktiFile);
+        uploadedBuktiUrl = uploadRes.url;
         if (storeStatus.wajibBuktiTransfer && !uploadedBuktiUrl) {
+          setPaymentError(uploadRes.error || 'Gagal mengunggah bukti transfer. Silakan coba lagi.');
           setIsSubmitting(false);
           return;
         }

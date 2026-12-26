@@ -2,11 +2,11 @@ const express = require('express');
 const router = express.Router();
 const pesananController = require('../controllers/pesananController');
 const { verifyToken } = require('../middlewares/authMiddleware');
-const { onlineOrderRateLimit } = require('../middlewares/rateLimitMiddleware');
+const { onlineOrderRateLimit, uploadBuktiRateLimit } = require('../middlewares/rateLimitMiddleware');
 
 // Public routes for online customers
 router.post('/online', onlineOrderRateLimit, pesananController.createPesananOnline);
-router.post('/upload-bukti', onlineOrderRateLimit, pesananController.uploadBuktiTransfer);
+router.post('/upload-bukti', uploadBuktiRateLimit, pesananController.uploadBuktiTransfer);
 router.get('/status/:id', pesananController.cekStatusPesanan);
 
 // Protected routes - Kasir & Super Admin

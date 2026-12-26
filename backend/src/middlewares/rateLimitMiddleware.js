@@ -30,11 +30,18 @@ const createRateLimiter = ({ windowMs, maxRequests, message }) => {
 
 const onlineOrderRateLimit = createRateLimiter({
   windowMs: 5 * 60 * 1000, // 5 menit
-  maxRequests: 3, // Maksimal 3 pesanan online per 5 menit per IP
+  maxRequests: 5, // Maksimal 5 pesanan online per 5 menit per IP
   message: 'Terlalu banyak pesanan dari perangkat ini. Silakan tunggu 5 menit sebelum memesan lagi.'
+});
+
+const uploadBuktiRateLimit = createRateLimiter({
+  windowMs: 5 * 60 * 1000, // 5 menit
+  maxRequests: 15, // Maksimal 15 upload bukti per 5 menit per IP
+  message: 'Terlalu banyak percobaan unggah bukti. Silakan tunggu sebentar.'
 });
 
 module.exports = {
   createRateLimiter,
-  onlineOrderRateLimit
+  onlineOrderRateLimit,
+  uploadBuktiRateLimit
 };
