@@ -130,16 +130,32 @@ const OrderOnline = () => {
       .catch(() => {});
   };
 
+  const dismissTrackedOrder = () => {
+    localStorage.removeItem('bakso_online_last_order_id');
+    setTrackedOrder(null);
+    setIsTrackModalOpen(false);
+  };
+
   const fetchTrackedOrder = async (orderId, silent = false) => {
     if (!orderId) return;
     if (!silent) setIsTrackingLoading(true);
     try {
       const res = await api.get(`/pesanan/status/${orderId}`);
-      setTrackedOrder(res.data);
+      const orderData = res.data;
+
+      // Hilangkan otomatis jika sudah selesai & lewat 2 menit (sudah diambil pembeli)
+      if (orderData?.statusPesanan === 'selesai') {
+        const selesaiAt = new Date(orderData.completedAt || orderData.enteredAt || 0).getTime();
+        if (selesaiAt && Date.now() - selesaiAt > 2 * 60 * 1000) {
+          dismissTrackedOrder();
+          return;
+        }
+      }
+
+      setTrackedOrder(orderData);
     } catch (err) {
       if (err.response?.status === 404) {
-        localStorage.removeItem('bakso_online_last_order_id');
-        setTrackedOrder(null);
+        dismissTrackedOrder();
       }
     } finally {
       if (!silent) setIsTrackingLoading(false);
@@ -663,9 +679,25 @@ const OrderOnline = () => {
                     </p>
                   </div>
                 </div>
-                <span className="text-[11px] font-bold text-primary shrink-0 px-2.5 py-1 rounded-lg bg-primary/10">
-                  Lacak
-                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-[11px] font-bold text-primary px-2.5 py-1 rounded-lg bg-primary/10">
+                    Lacak
+                  </span>
+                  {trackedOrder.statusPesanan === 'selesai' && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        dismissTrackedOrder();
+                      }}
+                      className="p-1.5 rounded-lg text-gray-400 hover:text-dark hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                      title="Tutup notifikasi (sudah diambil)"
+                      aria-label="Tutup notifikasi pesanan"
+                    >
+                      <X size={15} />
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 
@@ -1520,10 +1552,16 @@ const OrderOnline = () => {
               <Button
                 variant="primary"
                 size="sm"
-                onClick={() => setIsTrackModalOpen(false)}
+                onClick={() => {
+                  if (trackedOrder.statusPesanan === 'selesai') {
+                    dismissTrackedOrder();
+                  } else {
+                    setIsTrackModalOpen(false);
+                  }
+                }}
                 className="flex-1"
               >
-                Tutup
+                {trackedOrder.statusPesanan === 'selesai' ? 'Sudah Diambil' : 'Tutup'}
               </Button>
             </div>
           </div>
